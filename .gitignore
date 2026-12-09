@@ -1,0 +1,26 @@
+# Dependencias y build
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+
+# Variables de entorno (mantener .env.example)
+.env
+.env.*
+!.env.example
+
+# Archivos subidos en runtime (mantener carpeta vacía)
+storage/uploads/*
+!storage/uploads/.gitkeep
+
+# Carpetas locales de trabajo / borradores / respaldos
+construccion/
+img_ia/
+*.sql
+*.zip
+
+# Logs y sistema operativo
+npm-debug.log*
+*.log
+.DS_Store
+Thumbs.db

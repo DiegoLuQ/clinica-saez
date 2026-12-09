@@ -1,0 +1,1496 @@
+"use client";
+
+import { FormEvent, useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+
+interface AdminUser {
+  id: number;
+  username: string;
+}
+
+interface ServiceItem {
+  id: number;
+  name: string;
+  category: "clinica" | "estetica" | "corporal" | "procedimientos";
+  icon: string;
+  description: string;
+  price: number | null;
+  isStandardConsult: boolean;
+  active: boolean;
+  sortOrder: number;
+}
+
+interface PromotionItem {
+  id: number;
+  title: string;
+  description: string;
+  imageUrl: string;
+  whatsappMessage: string;
+  startDate: string;
+  endDate: string;
+  isActive: boolean;
+}
+
+interface SubmissionItem {
+  id: number;
+  reservationCode: string | null;
+  patientName: string;
+  patientEmail: string;
+  patientPhone: string;
+  serviceName: string;
+  quotedPrice: number | null;
+  appointmentDate: string | null;
+  appointmentTime: string | null;
+  notes: string | null;
+  status: "pendiente" | "confirmada" | "cancelada";
+  createdAt: string;
+}
+
+interface ScheduleConfigItem {
+  slotMinutes: 15 | 30 | 45 | 60;
+  startTime: string;
+  endTime: string;
+  allowSaturday: boolean;
+  saturdayStart: string;
+  saturdayEnd: string;
+}
+
+interface NotificationEmailItem {
+  id: number;
+  email: string;
+  label: string | null;
+  active: boolean;
+}
+
+function formatClp(amount: number | null): string {
+  if (amount === null) return "—";
+  return new Intl.NumberFormat("es-CL", {
+    style: "currency",
+    currency: "CLP",
+    maximumFractionDigits: 0,
+  }).format(amount);
+}
+
+export default function AdminDashboard({
+  initialUser,
+}: {
+  initialUser: AdminUser | null;
+}) {
+  const [user, setUser] = useState<AdminUser | null>(initialUser);
+  const [tab, setTab] = useState<
+    "promociones" | "servicios" | "registros" | "agenda" | "correos" | "clave"
+  >("promociones");
+
+  // Login state
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [loginError, setLoginError] = useState("");
+  const [loginLoading, setLoginLoading] = useState(false);
+
+  // Data state
+  const [services, setServices] = useState<ServiceItem[]>([]);
+  const [promotions, setPromotions] = useState<PromotionItem[]>([]);
+  const [submissions, setSubmissions] = useState<SubmissionItem[]>([]);
+  const [schedule, setSchedule] = useState<ScheduleConfigItem>({
+    slotMinutes: 30,
+    startTime: "09:00",
+    endTime: "19:00",
+    allowSaturday: true,
+    saturdayStart: "09:00",
+    saturdayEnd: "14:00",
+  });
+  const [notificationEmails, setNotificationEmails] = useState<
+    NotificationEmailItem[]
+  >([]);
+  const [newNotifyEmail, setNewNotifyEmail] = useState("");
+  const [newNotifyLabel, setNewNotifyLabel] = useState("");
+  const [statusMsg, setStatusMsg] = useState<{
+    type: "success" | "error";
+    text: string;
+  } | null>(null);
+
+  // New/Edit Promotion form
+  const [editingPromoId, setEditingPromoId] = useState<number | null>(null);
+  const [promoTitle, setPromoTitle] = useState("");
+  const [promoDesc, setPromoDesc] = useState("");
+  const [promoImg, setPromoImg] = useState("/imgs/webp/fondo-inicio-saez.webp");
+  const [promoWa, setPromoWa] = useState(
+    "Hola Clínica Sáez, quiero consultar por la promoción vigente."
+  );
+  const [promoStart, setPromoStart] = useState("");
+  const [promoEnd, setPromoEnd] = useState("");
+  const [promoActive, setPromoActive] = useState(true);
+  const [uploadingImg, setUploadingImg] = useState(false);
+
+  // New Service form
+  const [svcName, setSvcName] = useState("");
+  const [svcCategory, setSvcCategory] =
+    useState<ServiceItem["category"]>("clinica");
+  const [svcDesc, setSvcDesc] = useState("");
+  const [svcPrice, setSvcPrice] = useState("");
+
+  // Password form
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+
+  const loadAll = useCallback(async () => {
+    try {
+      const [sRes, pRes, cRes, eRes, schRes] = await Promise.all([
+        fetch("/api/services?all=1"),
+        fetch("/api/promotions?all=1"),
+        fetch("/api/contact"),
+        fetch("/api/notification-emails"),
+        fetch("/api/schedule"),
+      ]);
+      if (sRes.ok) {
+        const d = await sRes.json();
+        setServices(d.services || []);
+      }
+      if (pRes.ok) {
+        const d = await pRes.json();
+        setPromotions(d.promotions || []);
+      }
+      if (cRes.ok) {
+        const d = await cRes.json();
+        setSubmissions(d.submissions || []);
+      }
+      if (eRes.ok) {
+        const d = await eRes.json();
+        setNotificationEmails(d.emails || []);
+      }
+      if (schRes.ok) {
+        const d = await schRes.json();
+        if (d.config) setSchedule(d.config);
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  useEffect(() => {
+    if (user) {
+      loadAll();
+    }
+  }, [user, loadAll]);
+
+  const handleLogin = async (e: FormEvent) => {
+    e.preventDefault();
+    setLoginError("");
+    setLoginLoading(true);
+    try {
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, password }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setLoginError(data.error || "Credenciales incorrectas.");
+        return;
+      }
+      setUser(data.user);
+      setPassword("");
+    } catch {
+      setLoginError("Error de conexión al iniciar sesión.");
+    } finally {
+      setLoginLoading(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    await fetch("/api/auth/logout", { method: "POST" });
+    setUser(null);
+  };
+
+  const handleUploadImage = async (file: File) => {
+    setUploadingImg(true);
+    setStatusMsg(null);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const res = await fetch("/api/upload", { method: "POST", body: fd });
+      const data = await res.json();
+      if (!res.ok) {
+        setStatusMsg({ type: "error", text: data.error || "Error al subir imagen." });
+        return;
+      }
+      setPromoImg(data.url);
+      const kb = data.sizeBytes ? Math.round(data.sizeBytes / 1024) : null;
+      setStatusMsg({
+        type: "success",
+        text: kb
+          ? `Imagen comprimida y convertida a WebP (${kb} KB).`
+          : "Imagen comprimida y convertida a WebP.",
+      });
+    } catch {
+      setStatusMsg({ type: "error", text: "Error al subir la imagen." });
+    } finally {
+      setUploadingImg(false);
+    }
+  };
+
+  const resetPromoForm = () => {
+    setEditingPromoId(null);
+    setPromoTitle("");
+    setPromoDesc("");
+    setPromoImg("/imgs/webp/fondo-inicio-saez.webp");
+    setPromoWa("Hola Clínica Sáez, quiero consultar por la promoción vigente.");
+    setPromoStart("");
+    setPromoEnd("");
+    setPromoActive(true);
+  };
+
+  const handleStartEditPromotion = (promo: PromotionItem) => {
+    setEditingPromoId(promo.id);
+    setPromoTitle(promo.title);
+    setPromoDesc(promo.description);
+    setPromoImg(promo.imageUrl);
+    setPromoWa(promo.whatsappMessage);
+    setPromoStart(promo.startDate.slice(0, 10));
+    setPromoEnd(promo.endDate.slice(0, 10));
+    setPromoActive(promo.isActive);
+    setStatusMsg(null);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const handleCopyAiTemplate = () => {
+    const lines = [
+      "TIPO DE PROMOCION: ",
+      "",
+      "Necesito que redactes el contenido para una promoción de Clínica Sáez (dermatología y medicina estética en Iquique):",
+      "1. Título atractivo de hasta 90 caracteres.",
+      "2. Descripción acorde al título de hasta 400 caracteres.",
+      "3. Plantilla de mensaje WhatsApp de hasta 300 caracteres.",
+      "",
+      "Crea una imagen promocional elegante para Clínica Sáez (dermatología y medicina estética). Tamaño: 1200x900 px (formato horizontal 4:3). Paleta de colores: verde oliva profundo (#162015, #243022, #384735), dorado elegante (#C8A870, #DEC38D) y crema cálido (#F7F5F0). Iluminación suave y estética médica de lujo, composición limpia sin exceso de texto.",
+    ];
+
+    if (promoTitle.trim() || promoDesc.trim() || promoWa.trim()) {
+      lines.push("", "--- TEXTO ACTUAL DEL USUARIO (mejóralo respetando los límites) ---");
+      if (promoTitle.trim()) lines.push(`Título actual: ${promoTitle.trim()}`);
+      if (promoDesc.trim()) lines.push(`Descripción actual: ${promoDesc.trim()}`);
+      if (promoWa.trim()) lines.push(`Plantilla WhatsApp actual: ${promoWa.trim()}`);
+    }
+
+    navigator.clipboard?.writeText(lines.join("\n"));
+    setStatusMsg({
+      type: "success",
+      text: "Plantilla para IA copiada al portapapeles.",
+    });
+  };
+
+  const handleSavePromotion = async (e: FormEvent) => {
+    e.preventDefault();
+    setStatusMsg(null);
+    const isEditing = editingPromoId !== null;
+    const url = isEditing
+      ? `/api/promotions/${editingPromoId}`
+      : "/api/promotions";
+    const res = await fetch(url, {
+      method: isEditing ? "PUT" : "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        title: promoTitle,
+        description: promoDesc,
+        imageUrl: promoImg,
+        whatsappMessage: promoWa,
+        startDate: promoStart,
+        endDate: promoEnd,
+        isActive: promoActive,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      setStatusMsg({
+        type: "error",
+        text: data.error || "Error al guardar promoción.",
+      });
+      return;
+    }
+    resetPromoForm();
+    setStatusMsg({
+      type: "success",
+      text: isEditing
+        ? "Promoción actualizada correctamente."
+        : "Promoción guardada. Solo 1 promoción puede permanecer activa.",
+    });
+    await loadAll();
+  };
+
+  const handleTogglePromotion = async (promo: PromotionItem) => {
+    setStatusMsg(null);
+    const res = await fetch(`/api/promotions/${promo.id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ isActive: !promo.isActive }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      setStatusMsg({ type: "error", text: data.error || "Error al actualizar." });
+      return;
+    }
+    setStatusMsg({
+      type: "success",
+      text: !promo.isActive
+        ? "Promoción activada (las demás se desactivaron automáticamente)."
+        : "Promoción desactivada.",
+    });
+    await loadAll();
+  };
+
+  const handleSaveSchedule = async (e: FormEvent) => {
+    e.preventDefault();
+    setStatusMsg(null);
+    const res = await fetch("/api/schedule", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(schedule),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      setStatusMsg({
+        type: "error",
+        text: data.error || "No se pudo guardar la agenda.",
+      });
+      return;
+    }
+    setSchedule(data.config);
+    setStatusMsg({
+      type: "success",
+      text: "Configuración de agenda actualizada.",
+    });
+  };
+
+  const handleUpdateSubmissionStatus = async (
+    id: number,
+    status: "pendiente" | "confirmada" | "cancelada"
+  ) => {
+    setStatusMsg(null);
+    const res = await fetch(`/api/contact/${id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      setStatusMsg({
+        type: "error",
+        text: data.error || "No se pudo actualizar el estado.",
+      });
+      return;
+    }
+    setStatusMsg({
+      type: "success",
+      text:
+        status === "confirmada"
+          ? "Hora confirmada. El bloque quedó ocupado en el formulario web."
+          : status === "cancelada"
+            ? "Reserva cancelada. El bloque quedó liberado."
+            : "Reserva marcada como pendiente.",
+    });
+    await loadAll();
+  };
+
+  const handleAddNotificationEmail = async (e: FormEvent) => {
+    e.preventDefault();
+    setStatusMsg(null);
+    const res = await fetch("/api/notification-emails", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        email: newNotifyEmail,
+        label: newNotifyLabel,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      setStatusMsg({
+        type: "error",
+        text: data.error || "No se pudo agregar el correo.",
+      });
+      return;
+    }
+    setNewNotifyEmail("");
+    setNewNotifyLabel("");
+    setStatusMsg({ type: "success", text: "Correo destinatario agregado." });
+    await loadAll();
+  };
+
+  const handleToggleNotificationEmail = async (item: NotificationEmailItem) => {
+    await fetch(`/api/notification-emails/${item.id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ active: !item.active }),
+    });
+    await loadAll();
+  };
+
+  const handleDeleteNotificationEmail = async (id: number) => {
+    await fetch(`/api/notification-emails/${id}`, { method: "DELETE" });
+    await loadAll();
+  };
+
+  const handleCopyEmails = (list: string[]) => {
+    if (list.length === 0) return;
+    navigator.clipboard?.writeText(list.join(", "));
+    setStatusMsg({
+      type: "success",
+      text: `Copiado al portapapeles: ${list.join(", ")}`,
+    });
+  };
+
+  const handleDeletePromotion = async (id: number) => {
+    await fetch(`/api/promotions/${id}`, { method: "DELETE" });
+    await loadAll();
+  };
+
+  const handleCreateService = async (e: FormEvent) => {
+    e.preventDefault();
+    setStatusMsg(null);
+    const parsedPrice = svcPrice.trim() ? Number(svcPrice) : null;
+    const res = await fetch("/api/services", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: svcName,
+        category: svcCategory,
+        description: svcDesc,
+        price: parsedPrice,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      setStatusMsg({ type: "error", text: data.error || "Error al crear servicio." });
+      return;
+    }
+    setSvcName("");
+    setSvcDesc("");
+    setSvcPrice("");
+    setStatusMsg({ type: "success", text: "Servicio agregado." });
+    await loadAll();
+  };
+
+  const handleUpdateServicePrice = async (svc: ServiceItem, newPriceStr: string) => {
+    const val = newPriceStr.trim() === "" ? null : Number(newPriceStr);
+    if (val !== null && (Number.isNaN(val) || val < 0)) return;
+    const res = await fetch(`/api/services/${svc.id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ price: val }),
+    });
+    if (res.ok) {
+      setStatusMsg({ type: "success", text: `Precio actualizado para ${svc.name}.` });
+      await loadAll();
+    }
+  };
+
+  const handleToggleService = async (svc: ServiceItem) => {
+    await fetch(`/api/services/${svc.id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ active: !svc.active }),
+    });
+    await loadAll();
+  };
+
+  const handleChangePassword = async (e: FormEvent) => {
+    e.preventDefault();
+    setStatusMsg(null);
+    if (newPassword !== confirmPassword) {
+      setStatusMsg({ type: "error", text: "Las contraseñas nuevas no coinciden." });
+      return;
+    }
+    const res = await fetch("/api/auth/password", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ currentPassword, newPassword }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      setStatusMsg({ type: "error", text: data.error || "Error al cambiar clave." });
+      return;
+    }
+    setCurrentPassword("");
+    setNewPassword("");
+    setConfirmPassword("");
+    setStatusMsg({ type: "success", text: "Contraseña actualizada correctamente." });
+  };
+
+  if (!user) {
+    return (
+      <main
+        style={{
+          minHeight: "100vh",
+          display: "grid",
+          placeItems: "center",
+          background: "linear-gradient(145deg, #162015 0%, #243022 100%)",
+          padding: "2rem 1rem",
+        }}
+      >
+        <div
+          style={{
+            width: "min(100%, 420px)",
+            background: "#f7f5f0",
+            borderRadius: "22px",
+            padding: "2.25rem",
+            boxShadow: "0 24px 60px rgba(0,0,0,0.35)",
+          }}
+        >
+          <div style={{ textAlign: "center", marginBottom: "1.5rem" }}>
+            <img
+              src="/imgs/webp/logo-rectangular-saez.webp"
+              alt="Clínica Sáez"
+              style={{ height: "58px", margin: "0 auto 0.75rem" }}
+            />
+            <h1
+              style={{
+                fontFamily: "var(--font-serif)",
+                fontSize: "2rem",
+                color: "#243022",
+              }}
+            >
+              Acceso cs-admin
+            </h1>
+            <p style={{ fontSize: "0.86rem", color: "#5b6659" }}>
+              Administración de Clínica Sáez
+            </p>
+          </div>
+
+          {loginError && <div className="form-alert error">{loginError}</div>}
+
+          <form onSubmit={handleLogin}>
+            <div className="form-group">
+              <label htmlFor="admin-user">Usuario</label>
+              <input
+                id="admin-user"
+                type="text"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                required
+              />
+            </div>
+            <div className="form-group">
+              <label htmlFor="admin-pass">Contraseña</label>
+              <input
+                id="admin-pass"
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+              />
+            </div>
+            <button
+              type="submit"
+              className="btn btn-primary btn-full"
+              disabled={loginLoading}
+            >
+              {loginLoading ? "Ingresando..." : "Iniciar sesión"}
+            </button>
+          </form>
+
+          <div style={{ textAlign: "center", marginTop: "1rem" }}>
+            <Link href="/" style={{ fontSize: "0.85rem", color: "#384735" }}>
+              ← Volver al sitio web
+            </Link>
+          </div>
+        </div>
+      </main>
+    );
+  }
+
+  return (
+    <div style={{ minHeight: "100vh", background: "#f7f5f0", color: "#243022" }}>
+      <header
+        style={{
+          background: "#243022",
+          color: "#f7f5f0",
+          padding: "1rem 0",
+          borderBottom: "1px solid rgba(200,168,112,0.3)",
+        }}
+      >
+        <div
+          className="container"
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            flexWrap: "wrap",
+            gap: "1rem",
+          }}
+        >
+          <div>
+            <strong style={{ fontFamily: "var(--font-serif)", fontSize: "1.4rem" }}>
+              cs-admin · Clínica Sáez
+            </strong>
+            <span style={{ display: "block", fontSize: "0.8rem", color: "#dec38d" }}>
+              Sesión activa: {user.username}
+            </span>
+          </div>
+          <div style={{ display: "flex", gap: "0.75rem", alignItems: "center" }}>
+            <Link href="/" className="btn btn-sm" style={{ background: "#384735", color: "#fff" }}>
+              Ver sitio
+            </Link>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="btn btn-sm"
+              style={{ background: "#c8a870", color: "#1f281d" }}
+            >
+              Cerrar sesión
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main className="container" style={{ padding: "2rem 0 4rem" }}>
+        <div
+          style={{
+            display: "flex",
+            gap: "0.75rem",
+            flexWrap: "wrap",
+            marginBottom: "1.5rem",
+          }}
+        >
+          {(
+            [
+              ["promociones", "Promociones (Home)"],
+              ["servicios", "Servicios & Consulta"],
+              ["registros", `Reservas (${submissions.length})`],
+              ["agenda", "Agenda"],
+              ["correos", `Correos (${notificationEmails.length})`],
+              ["clave", "Cambiar Contraseña"],
+            ] as const
+          ).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              className={`filter-pill ${tab === key ? "active" : ""}`}
+              onClick={() => {
+                setTab(key);
+                setStatusMsg(null);
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
+        {statusMsg && (
+          <div className={`form-alert ${statusMsg.type}`}>{statusMsg.text}</div>
+        )}
+
+        {tab === "promociones" && (
+          <div style={{ display: "grid", gap: "2rem" }}>
+            <section className="contact-form-card">
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  flexWrap: "wrap",
+                  gap: "0.75rem",
+                  marginBottom: "0.35rem",
+                }}
+              >
+                <h3 style={{ margin: 0 }}>
+                  {editingPromoId !== null
+                    ? "Editar Promoción"
+                    : "Nueva Promoción"}
+                </h3>
+                <button
+                  type="button"
+                  className="btn btn-sm btn-outline"
+                  onClick={handleCopyAiTemplate}
+                >
+                  ✨ Copiar plantilla para IA
+                </button>
+              </div>
+              <p className="form-sub">
+                Solo puede haber 1 promoción activa. Desaparece automáticamente a las
+                00:00 de la fecha de término.
+              </p>
+              <form onSubmit={handleSavePromotion}>
+                <div className="form-group">
+                  <label style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                    <span>Título</span>
+                    <small style={{ fontWeight: 400, color: "#5b6659" }}>
+                      {promoTitle.length} / 180 caracteres
+                    </small>
+                  </label>
+                  <input
+                    type="text"
+                    value={promoTitle}
+                    onChange={(e) => setPromoTitle(e.target.value)}
+                    placeholder="Ej: Evaluación Facial de Verano"
+                    maxLength={180}
+                    required
+                  />
+                </div>
+                <div className="form-group">
+                  <label style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                    <span>Descripción</span>
+                    <small style={{ fontWeight: 400, color: "#5b6659" }}>
+                      {promoDesc.length} / 400 caracteres
+                    </small>
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={promoDesc}
+                    onChange={(e) => setPromoDesc(e.target.value)}
+                    maxLength={400}
+                    required
+                  />
+                </div>
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+                    gap: "1rem",
+                  }}
+                >
+                  <div className="form-group">
+                    <label>Fecha inicio</label>
+                    <input
+                      type="date"
+                      value={promoStart}
+                      onChange={(e) => setPromoStart(e.target.value)}
+                      required
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>Fecha término (desaparece a las 00:00)</label>
+                    <input
+                      type="date"
+                      value={promoEnd}
+                      onChange={(e) => setPromoEnd(e.target.value)}
+                      required
+                    />
+                  </div>
+                </div>
+                <div className="form-group">
+                  <label>Subir imagen (JPG, PNG o WebP, máx 5 MB · se convierte a WebP)</label>
+                  <div
+                    style={{
+                      background: "rgba(56, 71, 53, 0.06)",
+                      border: "1px solid rgba(200, 168, 112, 0.55)",
+                      borderRadius: "12px",
+                      padding: "0.95rem 1.05rem",
+                      marginBottom: "0.75rem",
+                      fontSize: "0.85rem",
+                      lineHeight: 1.55,
+                      color: "#243022",
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        gap: "0.5rem",
+                        flexWrap: "wrap",
+                        marginBottom: "0.45rem",
+                      }}
+                    >
+                      <strong>
+                        💡 Dile esto a tu agente de imagen para crear la imagen:
+                      </strong>
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-outline"
+                        style={{ padding: "0.28rem 0.7rem", fontSize: "0.76rem" }}
+                        onClick={() => {
+                          const promptText =
+                            "Crea una imagen promocional elegante para Clínica Sáez (dermatología y medicina estética). Tamaño: 1200x900 px (formato horizontal 4:3). Paleta de colores: verde oliva profundo (#162015, #243022, #384735), dorado elegante (#C8A870, #DEC38D) y crema cálido (#F7F5F0). Iluminación suave y estética médica de lujo, composición limpia sin exceso de texto.";
+                          navigator.clipboard?.writeText(promptText);
+                          setStatusMsg({
+                            type: "success",
+                            text: "Instrucciones copiadas al portapapeles.",
+                          });
+                        }}
+                      >
+                        Copiar instrucciones
+                      </button>
+                    </div>
+                    <p style={{ margin: 0, color: "#4a5648" }}>
+                      <strong>Tamaño:</strong> 1200 × 900 px (horizontal 4:3, WebP o JPG).
+                      <br />
+                      <strong>Paleta de colores:</strong> Verde oliva profundo (<code>#162015</code>,{" "}
+                      <code>#243022</code>, <code>#384735</code>), dorado elegante (
+                      <code>#C8A870</code>, <code>#DEC38D</code>) y crema cálido (
+                      <code>#F7F5F0</code>).
+                      <br />
+                      <strong>Estilo:</strong> Estética médica dermatológica de lujo, iluminación cálida y composición limpia sin exceso de texto.
+                    </p>
+                  </div>
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) handleUploadImage(f);
+                    }}
+                  />
+                  {uploadingImg && <small>Subiendo imagen...</small>}
+                  <input
+                    type="text"
+                    value={promoImg}
+                    onChange={(e) => setPromoImg(e.target.value)}
+                    placeholder="URL de imagen"
+                    maxLength={500}
+                    style={{ marginTop: "0.5rem" }}
+                    required
+                  />
+                  <small style={{ display: "block", textAlign: "right", color: "#5b6659", marginTop: "0.25rem" }}>
+                    {promoImg.length} / 500 caracteres
+                  </small>
+                </div>
+                <div className="form-group">
+                  <label style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                    <span>Plantilla de mensaje WhatsApp</span>
+                    <small style={{ fontWeight: 400, color: "#5b6659" }}>
+                      {promoWa.length} / 300 caracteres
+                    </small>
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={promoWa}
+                    onChange={(e) => setPromoWa(e.target.value)}
+                    maxLength={300}
+                    required
+                  />
+                </div>
+                <label
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "0.5rem",
+                    marginBottom: "1rem",
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={promoActive}
+                    onChange={(e) => setPromoActive(e.target.checked)}
+                  />
+                  <span>Activar ahora (desactiva las demás automáticamente)</span>
+                </label>
+                <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap" }}>
+                  <button type="submit" className="btn btn-primary">
+                    {editingPromoId !== null
+                      ? "Guardar cambios"
+                      : "Guardar promoción"}
+                  </button>
+                  {editingPromoId !== null && (
+                    <button
+                      type="button"
+                      className="btn btn-outline"
+                      onClick={resetPromoForm}
+                    >
+                      Cancelar edición
+                    </button>
+                  )}
+                </div>
+              </form>
+            </section>
+
+            <section className="contact-form-card">
+              <h3>Promociones guardadas</h3>
+              {promotions.length === 0 ? (
+                <p>Aún no hay promociones creadas.</p>
+              ) : (
+                <div style={{ display: "grid", gap: "1rem", marginTop: "1rem" }}>
+                  {promotions.map((p) => (
+                    <div
+                      key={p.id}
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        flexWrap: "wrap",
+                        gap: "1rem",
+                        padding: "1rem",
+                        borderRadius: "12px",
+                        border: "1px solid rgba(56,71,53,0.18)",
+                        background: p.isActive ? "#edf6ee" : "#fff",
+                      }}
+                    >
+                      <div>
+                        <strong>{p.title}</strong>{" "}
+                        <span style={{ fontSize: "0.8rem", color: "#384735" }}>
+                          ({p.isActive ? "ACTIVA" : "Inactiva"})
+                        </span>
+                        <div style={{ fontSize: "0.84rem", color: "#5b6659" }}>
+                          {p.startDate.slice(0, 10)} → {p.endDate.slice(0, 10)}
+                        </div>
+                      </div>
+                      <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-outline"
+                          onClick={() => handleStartEditPromotion(p)}
+                        >
+                          Editar
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-primary"
+                          onClick={() => handleTogglePromotion(p)}
+                        >
+                          {p.isActive ? "Desactivar" : "Activar (única)"}
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-outline"
+                          onClick={() => handleDeletePromotion(p.id)}
+                        >
+                          Eliminar
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+          </div>
+        )}
+
+        {tab === "servicios" && (
+          <div style={{ display: "grid", gap: "2rem" }}>
+            <section className="contact-form-card">
+              <h3>Servicios y Precio de Consulta Estándar</h3>
+              <div style={{ display: "grid", gap: "0.85rem", marginTop: "1rem" }}>
+                {services.map((s) => (
+                  <div
+                    key={s.id}
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      flexWrap: "wrap",
+                      gap: "1rem",
+                      padding: "0.9rem",
+                      borderRadius: "12px",
+                      border: "1px solid rgba(56,71,53,0.16)",
+                      background: "#fff",
+                    }}
+                  >
+                    <div style={{ maxWidth: "460px" }}>
+                      <strong>
+                        {s.icon} {s.name}
+                      </strong>{" "}
+                      {s.isStandardConsult && (
+                        <span
+                          style={{
+                            fontSize: "0.75rem",
+                            background: "#c8a870",
+                            padding: "2px 8px",
+                            borderRadius: "99px",
+                          }}
+                        >
+                          Consulta estándar
+                        </span>
+                      )}
+                      <div style={{ fontSize: "0.82rem", color: "#5b6659" }}>
+                        Categoría: {s.category} · {s.active ? "Visible" : "Oculto"}
+                      </div>
+                    </div>
+                    <div
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "0.5rem",
+                        flexWrap: "wrap",
+                      }}
+                    >
+                      <input
+                        type="number"
+                        defaultValue={s.price ?? ""}
+                        placeholder="Precio CLP"
+                        style={{ width: "130px", padding: "0.45rem 0.65rem" }}
+                        onBlur={(e) => handleUpdateServicePrice(s, e.target.value)}
+                      />
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-outline"
+                        onClick={() => handleToggleService(s)}
+                      >
+                        {s.active ? "Ocultar" : "Activar"}
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            <section className="contact-form-card">
+              <h3>Agregar nuevo servicio</h3>
+              <form onSubmit={handleCreateService}>
+                <div className="form-group">
+                  <label style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                    <span>Nombre del servicio</span>
+                    <small style={{ fontWeight: 400, color: "#5b6659" }}>
+                      {svcName.length} / 180 caracteres
+                    </small>
+                  </label>
+                  <input
+                    type="text"
+                    value={svcName}
+                    onChange={(e) => setSvcName(e.target.value)}
+                    maxLength={180}
+                    required
+                  />
+                </div>
+                <div className="form-group">
+                  <label>Categoría</label>
+                  <select
+                    value={svcCategory}
+                    onChange={(e) =>
+                      setSvcCategory(e.target.value as ServiceItem["category"])
+                    }
+                  >
+                    <option value="clinica">Dermatología Clínica</option>
+                    <option value="estetica">Estética Facial</option>
+                    <option value="corporal">Corporal &amp; Ozono</option>
+                    <option value="procedimientos">Procedimientos Menores</option>
+                  </select>
+                </div>
+                <div className="form-group">
+                  <label>Precio CLP (opcional)</label>
+                  <input
+                    type="number"
+                    value={svcPrice}
+                    onChange={(e) => setSvcPrice(e.target.value)}
+                  />
+                </div>
+                <div className="form-group">
+                  <label style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                    <span>Descripción</span>
+                    <small style={{ fontWeight: 400, color: "#5b6659" }}>
+                      {svcDesc.length} / 1000 caracteres
+                    </small>
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={svcDesc}
+                    onChange={(e) => setSvcDesc(e.target.value)}
+                    maxLength={1000}
+                    required
+                  />
+                </div>
+                <button type="submit" className="btn btn-primary">
+                  Crear servicio
+                </button>
+              </form>
+            </section>
+          </div>
+        )}
+
+        {tab === "correos" && (
+          <div style={{ display: "grid", gap: "2rem" }}>
+            <section className="contact-form-card">
+              <h3>Agregar correo receptor de formularios</h3>
+              <p className="form-sub">
+                Todos los correos activos recibirán una notificación cuando un paciente
+                envíe el formulario web. Por defecto está{" "}
+                <strong>contacto@clinicasaez.cl</strong>.
+              </p>
+              <form onSubmit={handleAddNotificationEmail}>
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+                    gap: "1rem",
+                  }}
+                >
+                  <div className="form-group">
+                    <label>Correo electrónico</label>
+                    <input
+                      type="email"
+                      value={newNotifyEmail}
+                      onChange={(e) => setNewNotifyEmail(e.target.value)}
+                      placeholder="Ej: recepcion@clinicasaez.cl"
+                      maxLength={180}
+                      required
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>Etiqueta / Área (opcional)</label>
+                    <input
+                      type="text"
+                      value={newNotifyLabel}
+                      onChange={(e) => setNewNotifyLabel(e.target.value)}
+                      placeholder="Ej: Recepción / Dr. Sáez"
+                      maxLength={100}
+                    />
+                  </div>
+                </div>
+                <button type="submit" className="btn btn-primary">
+                  Agregar correo
+                </button>
+              </form>
+            </section>
+
+            <section className="contact-form-card">
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  flexWrap: "wrap",
+                  gap: "0.75rem",
+                  marginBottom: "1rem",
+                }}
+              >
+                <h3 style={{ margin: 0 }}>Correos configurados</h3>
+                <button
+                  type="button"
+                  className="btn btn-sm btn-outline"
+                  onClick={() =>
+                    handleCopyEmails(
+                      notificationEmails
+                        .filter((e) => e.active)
+                        .map((e) => e.email)
+                    )
+                  }
+                >
+                  📋 Copiar todos los activos
+                </button>
+              </div>
+              {notificationEmails.length === 0 ? (
+                <p>No hay correos configurados.</p>
+              ) : (
+                <div style={{ display: "grid", gap: "0.75rem" }}>
+                  {notificationEmails.map((item) => (
+                    <div
+                      key={item.id}
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        flexWrap: "wrap",
+                        gap: "0.75rem",
+                        padding: "0.9rem 1rem",
+                        borderRadius: "12px",
+                        border: "1px solid rgba(56,71,53,0.16)",
+                        background: item.active ? "#edf6ee" : "#fff",
+                      }}
+                    >
+                      <div>
+                        <strong>{item.email}</strong>{" "}
+                        <span style={{ fontSize: "0.8rem", color: "#384735" }}>
+                          ({item.active ? "Activo" : "Pausado"})
+                        </span>
+                        {item.label && (
+                          <div style={{ fontSize: "0.82rem", color: "#5b6659" }}>
+                            {item.label}
+                          </div>
+                        )}
+                      </div>
+                      <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-outline"
+                          onClick={() => handleCopyEmails([item.email])}
+                        >
+                          Copiar
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-primary"
+                          onClick={() => handleToggleNotificationEmail(item)}
+                        >
+                          {item.active ? "Pausar" : "Activar"}
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-outline"
+                          onClick={() => handleDeleteNotificationEmail(item.id)}
+                        >
+                          Eliminar
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+          </div>
+        )}
+
+        {tab === "agenda" && (
+          <section className="contact-form-card" style={{ maxWidth: "640px" }}>
+            <h3>Configuración de Agendamiento</h3>
+            <p className="form-sub">
+              Define la duración de cada bloque horario en el formulario web y los
+              horarios de atención.
+            </p>
+            <form onSubmit={handleSaveSchedule}>
+              <div className="form-group">
+                <label>Intervalo entre horas</label>
+                <select
+                  value={schedule.slotMinutes}
+                  onChange={(e) =>
+                    setSchedule({
+                      ...schedule,
+                      slotMinutes: Number(e.target.value) as 15 | 30 | 45 | 60,
+                    })
+                  }
+                >
+                  <option value={15}>Cada 15 minutos</option>
+                  <option value={30}>Cada 30 minutos</option>
+                  <option value={45}>Cada 45 minutos</option>
+                  <option value={60}>Cada 1 hora (60 min)</option>
+                </select>
+              </div>
+
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+                  gap: "1rem",
+                }}
+              >
+                <div className="form-group">
+                  <label>Inicio Lunes a Viernes</label>
+                  <input
+                    type="time"
+                    value={schedule.startTime}
+                    onChange={(e) =>
+                      setSchedule({ ...schedule, startTime: e.target.value })
+                    }
+                    required
+                  />
+                </div>
+                <div className="form-group">
+                  <label>Término Lunes a Viernes</label>
+                  <input
+                    type="time"
+                    value={schedule.endTime}
+                    onChange={(e) =>
+                      setSchedule({ ...schedule, endTime: e.target.value })
+                    }
+                    required
+                  />
+                </div>
+              </div>
+
+              <label
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "0.5rem",
+                  marginBottom: "1rem",
+                }}
+              >
+                <input
+                  type="checkbox"
+                  checked={schedule.allowSaturday}
+                  onChange={(e) =>
+                    setSchedule({ ...schedule, allowSaturday: e.target.checked })
+                  }
+                />
+                <span>Habilitar atención los días Sábado</span>
+              </label>
+
+              {schedule.allowSaturday && (
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+                    gap: "1rem",
+                  }}
+                >
+                  <div className="form-group">
+                    <label>Inicio Sábado</label>
+                    <input
+                      type="time"
+                      value={schedule.saturdayStart}
+                      onChange={(e) =>
+                        setSchedule({
+                          ...schedule,
+                          saturdayStart: e.target.value,
+                        })
+                      }
+                      required
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>Término Sábado</label>
+                    <input
+                      type="time"
+                      value={schedule.saturdayEnd}
+                      onChange={(e) =>
+                        setSchedule({
+                          ...schedule,
+                          saturdayEnd: e.target.value,
+                        })
+                      }
+                      required
+                    />
+                  </div>
+                </div>
+              )}
+
+              <button type="submit" className="btn btn-primary">
+                Guardar configuración de agenda
+              </button>
+            </form>
+          </section>
+        )}
+
+        {tab === "registros" && (
+          <section className="contact-form-card">
+            <h3>Reservas y Solicitudes recibidas</h3>
+            <p className="form-sub">
+              Solo las reservas <strong>Confirmadas</strong> bloquean esa fecha y
+              hora en el selector del formulario público.
+            </p>
+            {submissions.length === 0 ? (
+              <p>Aún no hay registros guardados.</p>
+            ) : (
+              <div style={{ overflowX: "auto", marginTop: "1rem" }}>
+                <table style={{ width: "100%", borderCollapse: "collapse" }}>
+                  <thead>
+                    <tr style={{ textAlign: "left", borderBottom: "1px solid #d5cfc2" }}>
+                      <th style={{ padding: "0.6rem" }}>Código</th>
+                      <th style={{ padding: "0.6rem" }}>Día / Hora</th>
+                      <th style={{ padding: "0.6rem" }}>Paciente</th>
+                      <th style={{ padding: "0.6rem" }}>Servicio</th>
+                      <th style={{ padding: "0.6rem" }}>Estado</th>
+                      <th style={{ padding: "0.6rem" }}>Acciones</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {submissions.map((item) => (
+                      <tr key={item.id} style={{ borderBottom: "1px solid #ebe6dc" }}>
+                        <td style={{ padding: "0.6rem", fontSize: "0.85rem" }}>
+                          <strong>{item.reservationCode || `#${item.id}`}</strong>
+                        </td>
+                        <td style={{ padding: "0.6rem", fontSize: "0.85rem" }}>
+                          {item.appointmentDate && item.appointmentTime ? (
+                            <>
+                              <strong>{item.appointmentDate}</strong>
+                              <br />
+                              {item.appointmentTime} hrs
+                            </>
+                          ) : (
+                            "—"
+                          )}
+                        </td>
+                        <td style={{ padding: "0.6rem", fontSize: "0.85rem" }}>
+                          <strong>{item.patientName}</strong>
+                          <br />
+                          {item.patientEmail}
+                          <br />
+                          {item.patientPhone}
+                        </td>
+                        <td style={{ padding: "0.6rem", fontSize: "0.85rem" }}>
+                          {item.serviceName}
+                          {item.quotedPrice !== null && (
+                            <div style={{ color: "#5b6659" }}>
+                              {formatClp(item.quotedPrice)}
+                            </div>
+                          )}
+                        </td>
+                        <td style={{ padding: "0.6rem", fontSize: "0.82rem" }}>
+                          <span
+                            style={{
+                              padding: "3px 10px",
+                              borderRadius: "99px",
+                              fontWeight: 600,
+                              background:
+                                item.status === "confirmada"
+                                  ? "#d9f0dd"
+                                  : item.status === "cancelada"
+                                    ? "#f8d7da"
+                                    : "#fff3cd",
+                              color:
+                                item.status === "confirmada"
+                                  ? "#1b5e20"
+                                  : item.status === "cancelada"
+                                    ? "#842029"
+                                    : "#664d03",
+                            }}
+                          >
+                            {item.status.toUpperCase()}
+                          </span>
+                        </td>
+                        <td style={{ padding: "0.6rem" }}>
+                          <div style={{ display: "flex", gap: "0.4rem", flexWrap: "wrap" }}>
+                            {item.status !== "confirmada" && (
+                              <button
+                                type="button"
+                                className="btn btn-sm btn-primary"
+                                onClick={() =>
+                                  handleUpdateSubmissionStatus(item.id, "confirmada")
+                                }
+                              >
+                                Confirmar
+                              </button>
+                            )}
+                            {item.status !== "cancelada" && (
+                              <button
+                                type="button"
+                                className="btn btn-sm btn-outline"
+                                onClick={() =>
+                                  handleUpdateSubmissionStatus(item.id, "cancelada")
+                                }
+                              >
+                                Cancelar
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+        )}
+
+        {tab === "clave" && (
+          <section className="contact-form-card" style={{ maxWidth: "520px" }}>
+            <h3>Cambiar contraseña</h3>
+            <form onSubmit={handleChangePassword}>
+              <div className="form-group">
+                <label>Contraseña actual</label>
+                <input
+                  type="password"
+                  value={currentPassword}
+                  onChange={(e) => setCurrentPassword(e.target.value)}
+                  required
+                />
+              </div>
+              <div className="form-group">
+                <label>Nueva contraseña (mínimo 6 caracteres)</label>
+                <input
+                  type="password"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  minLength={6}
+                  required
+                />
+              </div>
+              <div className="form-group">
+                <label>Confirmar nueva contraseña</label>
+                <input
+                  type="password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  minLength={6}
+                  required
+                />
+              </div>
+              <button type="submit" className="btn btn-primary">
+                Actualizar contraseña
+              </button>
+            </form>
+          </section>
+        )}
+      </main>
+    </div>
+  );
+}

@@ -1,0 +1,243 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import type { Metadata } from "next";
+import Navbar from "@/components/Navbar";
+import Footer from "@/components/Footer";
+import FloatingWhatsApp from "@/components/FloatingWhatsApp";
+import ScrollEffects from "@/components/ScrollEffects";
+import {
+  getPublicServiceBySlug,
+  getPublicServices,
+  getServiceImage,
+} from "@/lib/public-data";
+
+export const dynamic = "force-dynamic";
+
+const CATEGORY_LABELS: Record<string, string> = {
+  clinica: "Dermatología Clínica",
+  estetica: "Estética Facial",
+  corporal: "Corporal & Ozono",
+  procedimientos: "Procedimientos Menores",
+};
+
+const CATEGORY_GUIDANCE: Record<
+  string,
+  { audience: string; approach: string; followup: string }
+> = {
+  clinica: {
+    audience:
+      "Adultos y adolescentes que buscan un diagnóstico médico certero frente a síntomas cutáneos, capilares o ungueales.",
+    approach:
+      "Anamnesis completa, evaluación dermatoscópica cuando corresponde y plan terapéutico basado en evidencia clínica.",
+    followup:
+      "Indicaciones claras de cuidado diario, fotoprotección adaptada al clima de Iquique y control de evolución.",
+  },
+  estetica: {
+    audience:
+      "Pacientes que desean mejorar calidad, luminosidad, firmeza o armonía facial manteniendo una expresión natural.",
+    approach:
+      "Valoración anatómica previa realizada directamente por el Dr. Cristian Sáez (Miembro SOCHIMCE) con insumos certificados.",
+    followup:
+      "Protocolo personalizado según fototipo y exposición solar, con recomendaciones posteriores y control médico.",
+  },
+  corporal: {
+    audience:
+      "Personas que buscan apoyo médico para contorno corporal, recuperación tisular o terapias complementarias de bienestar.",
+    approach:
+      "Evaluación clínica previa para definir la indicación segura, número de sesiones y combinación terapéutica adecuada.",
+    followup:
+      "Acompañamiento progresivo y pautas médicas para potenciar y sostener los resultados de forma saludable.",
+  },
+  procedimientos: {
+    audience:
+      "Pacientes con lesiones benignas evaluadas previamente que requieren un procedimiento ambulatorio preciso y seguro.",
+    approach:
+      "Evaluación diagnóstica previa, técnica médica limpia y enfoque estético para cuidar el proceso de cicatrización.",
+    followup:
+      "Indicaciones detalladas de curación, cuidados solares y control en caso necesario.",
+  },
+};
+
+function formatClp(amount: number): string {
+  return new Intl.NumberFormat("es-CL", {
+    style: "currency",
+    currency: "CLP",
+    maximumFractionDigits: 0,
+  }).format(amount);
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const service = await getPublicServiceBySlug(slug);
+
+  if (!service) {
+    return {
+      title: "Tratamiento no encontrado | Clínica Sáez",
+    };
+  }
+
+  return {
+    title: `${service.name} en Iquique | Clínica Sáez`,
+    description: `${service.description} Atención médica con el Dr. Cristian Sáez en Edificio Galeno, Iquique.`,
+  };
+}
+
+export default async function ServicioDetallePage({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
+  const { slug } = await params;
+  const [service, allServices] = await Promise.all([
+    getPublicServiceBySlug(slug),
+    getPublicServices(),
+  ]);
+
+  if (!service) {
+    notFound();
+  }
+
+  const categoryLabel =
+    CATEGORY_LABELS[service.category] ?? "Atención Especializada";
+  const guidance =
+    CATEGORY_GUIDANCE[service.category] ?? CATEGORY_GUIDANCE.clinica;
+
+  const related = allServices
+    .filter((s) => s.id !== service.id)
+    .sort((a, b) =>
+      a.category === service.category && b.category !== service.category
+        ? -1
+        : b.category === service.category && a.category !== service.category
+        ? 1
+        : 0
+    )
+    .slice(0, 3);
+
+  const serviceImage = getServiceImage(service.slug);
+  const whatsappUrl = `https://wa.me/56939330916?text=${encodeURIComponent(
+    `Hola Clínica Sáez, quisiera consultar por ${service.name} con el Dr. Cristian Sáez.`
+  )}`;
+
+  return (
+    <>
+      <Navbar />
+      <ScrollEffects />
+
+      <section className="page-hero">
+        <div className="container">
+          <nav className="breadcrumbs" aria-label="Ruta">
+            <Link href="/">Inicio</Link>
+            <span>/</span>
+            <Link href="/servicios">Servicios</Link>
+            <span>/</span>
+            <span>{service.name}</span>
+          </nav>
+
+          <span className="section-eyebrow">{categoryLabel}</span>
+          <h1>{service.name}</h1>
+          <p>{service.description}</p>
+
+          {service.price != null && (
+            <div className="svc-detail-price">
+              Valor de referencia: <strong>{formatClp(service.price)}</strong>
+            </div>
+          )}
+
+          {serviceImage && (
+            <div className="svc-detail-banner">
+              <img src={serviceImage} alt={service.name} />
+            </div>
+          )}
+
+          <div className="svc-detail-ctas">
+            <Link
+              href={`/contacto?tratamiento=${encodeURIComponent(service.name)}`}
+              className="btn btn-primary shimmer-btn"
+            >
+              Agendar evaluación para este tratamiento →
+            </Link>
+            <a
+              href={whatsappUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn btn-outline"
+            >
+              Consultar por WhatsApp
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <section className="section" style={{ paddingTop: "2.5rem" }}>
+        <div className="container">
+          <div className="svc-detail-grid reveal" data-effect="fade-up">
+            <article className="approach-card">
+              <span className="approach-step">01 · Indicación</span>
+              <h3>¿Para quién está indicado?</h3>
+              <p>{guidance.audience}</p>
+            </article>
+            <article className="approach-card">
+              <span className="approach-step">02 · Criterio Médico</span>
+              <h3>Cómo lo abordamos</h3>
+              <p>{guidance.approach}</p>
+            </article>
+            <article className="approach-card">
+              <span className="approach-step">03 · Seguimiento</span>
+              <h3>Cuidados y control</h3>
+              <p>{guidance.followup}</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section className="section treatments-section">
+        <div className="container">
+          <div className="section-header center reveal" data-effect="fade-up">
+            <span className="section-eyebrow">También te puede interesar</span>
+            <h2 className="section-title">
+              Otros <em>tratamientos relacionados</em>
+            </h2>
+          </div>
+
+          <div className="treatments-grid svc-related-grid">
+            {related.map((item) => {
+              const itemImage = getServiceImage(item.slug);
+              return (
+                <article
+                  key={item.id}
+                  className={`treatment-card ${itemImage ? "treatment-card-media" : ""} reveal`}
+                >
+                  {itemImage ? (
+                    <div className="treatment-thumb">
+                      <img src={itemImage} alt={item.name} loading="lazy" />
+                    </div>
+                  ) : (
+                    <div className="treatment-icon">{item.icon}</div>
+                  )}
+                  <h3>{item.name}</h3>
+                  <p>{item.description}</p>
+                  <Link href={`/servicios/${item.slug}`} className="card-link">
+                    Ver ficha →
+                  </Link>
+                </article>
+              );
+            })}
+          </div>
+
+          <div className="section-cta-wrap">
+            <Link href="/servicios" className="btn btn-outline">
+              ← Volver al catálogo completo
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      <Footer />
+      <FloatingWhatsApp />
+    </>
+  );
+}

@@ -1,0 +1,81 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model AdminUser {
+  id           Int      @id @default(autoincrement())
+  username     String   @unique @db.VarChar(80)
+  passwordHash String   @db.VarChar(255)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Service {
+  id                Int      @id @default(autoincrement())
+  name              String   @db.VarChar(180)
+  slug              String   @unique @db.VarChar(180)
+  category          String   @db.VarChar(50)
+  icon              String   @default("✦") @db.VarChar(16)
+  description       String   @db.Text
+  price             Int?
+  isStandardConsult Boolean  @default(false)
+  active            Boolean  @default(true)
+  sortOrder         Int      @default(0)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+}
+
+model Promotion {
+  id              Int      @id @default(autoincrement())
+  title           String   @db.VarChar(180)
+  description     String   @db.Text
+  imageUrl        String   @db.VarChar(500)
+  whatsappMessage String   @db.Text
+  startDate       DateTime
+  endDate         DateTime
+  isActive        Boolean  @default(false)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model ContactSubmission {
+  id              Int      @id @default(autoincrement())
+  reservationCode String?  @unique @db.VarChar(24)
+  patientName     String   @db.VarChar(150)
+  patientEmail    String   @db.VarChar(180)
+  patientPhone    String   @db.VarChar(50)
+  serviceId       Int?
+  serviceName     String   @db.VarChar(180)
+  quotedPrice     Int?
+  appointmentDate String?  @db.VarChar(10)
+  appointmentTime String?  @db.VarChar(5)
+  notes           String?  @db.Text
+  status          String   @default("pendiente") @db.VarChar(40)
+  createdAt       DateTime @default(now())
+
+  @@index([appointmentDate, appointmentTime, status])
+}
+
+model ScheduleConfig {
+  id            Int      @id @default(1)
+  slotMinutes   Int      @default(30)
+  startTime     String   @default("09:00") @db.VarChar(5)
+  endTime       String   @default("19:00") @db.VarChar(5)
+  allowSaturday Boolean  @default(true)
+  saturdayStart String   @default("09:00") @db.VarChar(5)
+  saturdayEnd   String   @default("14:00") @db.VarChar(5)
+  updatedAt     DateTime @updatedAt
+}
+
+model NotificationEmail {
+  id        Int      @id @default(autoincrement())
+  email     String   @unique @db.VarChar(180)
+  label     String?  @db.VarChar(100)
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+}
