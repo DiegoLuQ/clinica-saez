@@ -8,8 +8,11 @@ interface NavbarProps {
   darkHero?: boolean;
 }
 
+const HOME_HREF =
+  process.env.NEXT_PUBLIC_SITE_DEMO_MODE === "true" ? "/demo" : "/";
+
 const NAV_ITEMS = [
-  { href: "/", label: "Inicio" },
+  { href: HOME_HREF, label: "Inicio" },
   { href: "/servicios", label: "Servicios" },
   { href: "/quienes-somos", label: "Quiénes Somos" },
   { href: "/experiencias", label: "Experiencias" },
@@ -54,7 +57,7 @@ export default function Navbar({ darkHero = false }: NavbarProps) {
       />
       <header id="navbar" className={navClasses}>
         <div className="container nav-inner">
-          <Link href="/" className="brand" aria-label="Clínica Sáez - Inicio">
+          <Link href={HOME_HREF} className="brand" aria-label="Clínica Sáez - Inicio">
             <img
               src="/imgs/webp/logo-rectangular-saez.webp"
               alt="Clínica Sáez · Dr. Cristian Sáez Dermatólogo"
