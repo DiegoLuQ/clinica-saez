@@ -28,9 +28,13 @@ export function getChileCurrentMinutes(): number {
 }
 
 export async function getScheduleConfig() {
-  await ensureInitialData();
-  const cfg = await prisma.scheduleConfig.findUnique({ where: { id: 1 } });
-  if (cfg) return cfg;
+  try {
+    await ensureInitialData();
+    const cfg = await prisma.scheduleConfig.findUnique({ where: { id: 1 } });
+    if (cfg) return cfg;
+  } catch (error) {
+    console.error("getScheduleConfig fallback error:", error);
+  }
   return {
     id: 1,
     slotMinutes: 30,
