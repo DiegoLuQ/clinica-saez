@@ -1,3 +1,5 @@
+import { getWhatsAppUrl } from "@/lib/whatsapp";
+
 interface PromotionData {
   id: number;
   title: string;
@@ -21,10 +23,7 @@ export default function PromotionBanner({
 }) {
   if (!promotion) return null;
 
-  const waNumber = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "56939330916";
-  const waHref = `https://wa.me/${waNumber}?text=${encodeURIComponent(
-    promotion.whatsappMessage
-  )}`;
+  const waHref = getWhatsAppUrl(promotion.whatsappMessage);
 
   return (
     <section id="promocion" className="promo-section">

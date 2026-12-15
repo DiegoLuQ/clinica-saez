@@ -1,7 +1,11 @@
+import { getWhatsAppUrl } from "@/lib/whatsapp";
+
 export default function FloatingWhatsApp() {
   return (
     <a
-      href="https://wa.me/56939330916?text=Hola%20Cl%C3%ADnica%20S%C3%A1ez%2C%20necesito%20informaci%C3%B3n%20para%20agendar%20una%20consulta."
+      href={getWhatsAppUrl(
+        "Hola Clínica Sáez, necesito información para agendar una consulta."
+      )}
       target="_blank"
       rel="noopener noreferrer"
       className="floating-wa"

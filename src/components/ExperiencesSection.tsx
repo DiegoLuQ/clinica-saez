@@ -2,6 +2,7 @@
 
 import { FormEvent, useState } from "react";
 import Link from "next/link";
+import { getWhatsAppUrl } from "@/lib/whatsapp";
 
 interface TestimonialItem {
   id: number;
@@ -84,10 +85,9 @@ export default function ExperiencesSection() {
 
   const handleShareSubmit = (e: FormEvent) => {
     e.preventDefault();
-    const waNumber = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "56939330916";
     const msg = `Hola Clínica Sáez, quiero compartir mi experiencia:\n• Paciente: ${shareName}\n• Tratamiento: ${shareTreatment}\n• Testimonio: "${shareComment}"`;
     window.open(
-      `https://wa.me/${waNumber}?text=${encodeURIComponent(msg)}`,
+      getWhatsAppUrl(msg),
       "_blank",
       "noopener,noreferrer"
     );

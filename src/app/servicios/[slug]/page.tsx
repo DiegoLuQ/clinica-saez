@@ -10,6 +10,7 @@ import {
   getPublicServices,
   getServiceImage,
 } from "@/lib/public-data";
+import { getWhatsAppUrl } from "@/lib/whatsapp";
 
 export const dynamic = "force-dynamic";
 
@@ -118,9 +119,9 @@ export default async function ServicioDetallePage({
     .slice(0, 3);
 
   const serviceImage = getServiceImage(service.slug);
-  const whatsappUrl = `https://wa.me/56939330916?text=${encodeURIComponent(
+  const whatsappUrl = getWhatsAppUrl(
     `Hola Clínica Sáez, quisiera consultar por ${service.name} con el Dr. Cristian Sáez.`
-  )}`;
+  );
 
   return (
     <>

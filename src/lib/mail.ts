@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import nodemailer from "nodemailer";
 import { prisma } from "./prisma";
+import { getWhatsAppUrl, WHATSAPP_DISPLAY } from "./whatsapp";
 
 interface ContactMailPayload {
   reservationCode: string;
@@ -162,13 +163,13 @@ export async function sendContactEmails(
           </div>
 
           <div style="text-align:center;margin:22px 0;">
-            <a href="https://wa.me/56939330916" style="display:inline-block;background:linear-gradient(135deg,#ebd096 0%,#c9a15a 100%);color:#1f281d;text-decoration:none;font-weight:700;padding:12px 24px;border-radius:999px;font-size:14px;">
+            <a href="${getWhatsAppUrl()}" style="display:inline-block;background:linear-gradient(135deg,#ebd096 0%,#c9a15a 100%);color:#1f281d;text-decoration:none;font-weight:700;padding:12px 24px;border-radius:999px;font-size:14px;">
               Escribir directo por WhatsApp
             </a>
           </div>
 
           <p style="margin:18px 0 0;font-size:13px;color:#5b6659;text-align:center;">
-            Riquelme 776, oficina 303, Edificio Galeno, Iquique · Tel. +56 9 3933 0916
+            Riquelme 776, oficina 303, Edificio Galeno, Iquique · Tel. ${WHATSAPP_DISPLAY}
           </p>
         </div>
       </div>

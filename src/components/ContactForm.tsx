@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
+import { getWhatsAppUrl } from "@/lib/whatsapp";
 
 export interface ServiceOption {
   id: number;
@@ -196,11 +197,10 @@ export default function ContactForm({
     }
   };
 
-  const waNumber = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "56939330916";
   const modalWhatsappUrl = modalReservation
-    ? `https://wa.me/${waNumber}?text=${encodeURIComponent(
+    ? getWhatsAppUrl(
         `Hola Clínica Sáez, acabo de solicitar una reserva con el código *${modalReservation.reservationCode}*.\n• Paciente: ${modalReservation.patientName}\n• Servicio: ${modalReservation.serviceName}\n• Fecha y hora: ${formatDateCl(modalReservation.appointmentDate)} a las ${modalReservation.appointmentTime} hrs`
-      )}`
+      )
     : "";
 
   return (

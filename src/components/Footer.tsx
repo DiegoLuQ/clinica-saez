@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { getWhatsAppUrl, WHATSAPP_DISPLAY } from "@/lib/whatsapp";
 
 export default function Footer() {
   const year = new Date().getFullYear();
@@ -48,12 +49,12 @@ export default function Footer() {
               Riquelme 776, oficina 303, Edificio Galeno, Iquique.
             </p>
             <a
-              href="https://wa.me/56939330916"
+              href={getWhatsAppUrl()}
               target="_blank"
               rel="noopener noreferrer"
               className="footer-wa"
             >
-              WhatsApp: +56 9 3933 0916
+              WhatsApp: {WHATSAPP_DISPLAY}
             </a>
             <a href="mailto:contacto@clinicasaez.cl" className="footer-mail">
               contacto@clinicasaez.cl

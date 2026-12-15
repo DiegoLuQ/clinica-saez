@@ -1,4 +1,6 @@
 /* eslint-disable @next/next/no-img-element */
+import { getWhatsAppUrl, WHATSAPP_DISPLAY } from "@/lib/whatsapp";
+
 export default function UnderConstructionView() {
   return (
     <div className="uc-shell">
@@ -43,7 +45,9 @@ export default function UnderConstructionView() {
         </p>
 
         <a
-          href="https://wa.me/56939330916?text=Hola%20Cl%C3%ADnica%20S%C3%A1ez%2C%20me%20gustar%C3%ADa%20agendar%20una%20consulta%20con%20el%20Dr.%20Cristian%20S%C3%A1ez."
+          href={getWhatsAppUrl(
+            "Hola Clínica Sáez, me gustaría agendar una consulta con el Dr. Cristian Sáez."
+          )}
           target="_blank"
           rel="noopener noreferrer"
           className="uc-wa-cta"
@@ -66,7 +70,7 @@ export default function UnderConstructionView() {
             Iquique
           </span>
           <span>
-            <strong>Teléfono:</strong> +56 9 3933 0916
+            <strong>Teléfono:</strong> {WHATSAPP_DISPLAY}
           </span>
         </div>
       </main>

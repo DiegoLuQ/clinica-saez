@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import OfficialHome from "@/components/OfficialHome";
 import UnderConstructionView from "@/components/UnderConstructionView";
+import { WHATSAPP_DISPLAY } from "@/lib/whatsapp";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +18,7 @@ export async function generateMetadata(): Promise<Metadata> {
       title:
         "Clínica Sáez | Sitio en Construcción · Dr. Cristian Sáez - Iquique",
       description:
-        "Clínica Sáez en Iquique. Estamos preparando nuestra nueva experiencia digital. Agenda tu consulta dermatológica o estética por WhatsApp al +56 9 3933 0916.",
+        `Clínica Sáez en Iquique. Estamos preparando nuestra nueva experiencia digital. Agenda tu consulta dermatológica o estética por WhatsApp al ${WHATSAPP_DISPLAY}.`,
       robots: { index: false, follow: false },
     };
   }

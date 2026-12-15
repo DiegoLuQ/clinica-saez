@@ -7,6 +7,7 @@ import ContactForm from "@/components/ContactForm";
 import FaqAccordion from "@/components/FaqAccordion";
 import { getPublicServices } from "@/lib/public-data";
 import { getScheduleConfig } from "@/lib/schedule";
+import { getWhatsAppUrl, WHATSAPP_DISPLAY, WHATSAPP_TEL } from "@/lib/whatsapp";
 
 export const dynamic = "force-dynamic";
 
@@ -20,7 +21,7 @@ const CONTACT_FAQS = [
   {
     question: "¿Cómo agendo una hora en Clínica Sáez?",
     answer:
-      "Completa el formulario eligiendo tu servicio o consulta dermatológica estándar, día y hora. Recibirás tu código de reserva por correo y podrás confirmarla directo por WhatsApp al +56 9 3933 0916.",
+      `Completa el formulario eligiendo tu servicio o consulta dermatológica estándar, día y hora. Recibirás tu código de reserva por correo y podrás confirmarla directo por WhatsApp al ${WHATSAPP_DISPLAY}.`,
   },
   {
     question: "¿Dónde está ubicada exactamente la consulta?",
@@ -69,21 +70,21 @@ export default async function ContactoPage({
 
             <div className="contact-mini-cards">
               <a
-                href="https://wa.me/56939330916"
+                href={getWhatsAppUrl()}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="contact-mini-card"
               >
                 <div className="contact-mini-icon">💬</div>
                 <strong>WhatsApp</strong>
-                <p>+56 9 3933 0916</p>
+                <p>{WHATSAPP_DISPLAY}</p>
                 <small>Respuesta rápida</small>
               </a>
 
-              <a href="tel:+56939330916" className="contact-mini-card">
+              <a href={`tel:${WHATSAPP_TEL}`} className="contact-mini-card">
                 <div className="contact-mini-icon">📞</div>
                 <strong>Teléfono</strong>
-                <p>+56 9 3933 0916</p>
+                <p>{WHATSAPP_DISPLAY}</p>
                 <small>Consultas y coordinación</small>
               </a>
 

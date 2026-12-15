@@ -13,6 +13,7 @@ import {
   getServiceImage,
 } from "@/lib/public-data";
 import { getScheduleConfig } from "@/lib/schedule";
+import { WHATSAPP_DISPLAY, WHATSAPP_TEL } from "@/lib/whatsapp";
 
 const HOME_FAQS = [
   {
@@ -36,7 +37,7 @@ const HOME_FAQS = [
   {
     question: "¿Dónde está ubicada Clínica Sáez y cómo agendar hora?",
     answer:
-      "Estamos en Riquelme 776, oficina 303, Edificio Galeno, Iquique. Puedes agendar tu hora mediante el formulario web o por WhatsApp al +56 9 3933 0916.",
+      `Estamos en Riquelme 776, oficina 303, Edificio Galeno, Iquique. Puedes agendar tu hora mediante el formulario web o por WhatsApp al ${WHATSAPP_DISPLAY}.`,
   },
 ];
 
@@ -55,7 +56,7 @@ export default async function OfficialHome() {
         "@id": "https://clinicasaez.cl/#clinic",
         name: "Clínica Sáez — Dermatología y Medicina Estética",
         url: "https://clinicasaez.cl/",
-        telephone: "+56939330916",
+        telephone: WHATSAPP_TEL,
         priceRange: "$$",
         medicalSpecialty: ["Dermatology", "AestheticMedicine"],
         address: {
@@ -702,7 +703,7 @@ export default async function OfficialHome() {
                 <div>
                   <strong>Reserva tu hora (Teléfono / WhatsApp)</strong>
                   <p>
-                    <a href="tel:+56939330916">+56 9 3933 0916</a>
+                    <a href={`tel:${WHATSAPP_TEL}`}>{WHATSAPP_DISPLAY}</a>
                   </p>
                 </div>
               </div>
