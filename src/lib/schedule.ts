@@ -40,6 +40,9 @@ export async function getScheduleConfig() {
     slotMinutes: 30,
     startTime: "09:00",
     endTime: "19:00",
+    hasLunchBreak: false,
+    lunchStart: "13:00",
+    lunchEnd: "14:00",
     allowSaturday: true,
     saturdayStart: "09:00",
     saturdayEnd: "14:00",
@@ -104,14 +107,19 @@ export async function getAvailabilityForDate(dateStr: string) {
 
   const isToday = dateStr === todayStr;
   const nowMinutes = isToday ? getChileCurrentMinutes() : -1;
+  const lunchActive = dayOfWeek !== 6 && config.hasLunchBreak;
+  const lunchStartMin = lunchActive ? toMinutes(config.lunchStart) : -1;
+  const lunchEndMin = lunchActive ? toMinutes(config.lunchEnd) : -1;
 
-  const slots: { time: string; available: boolean }[] = [];
+  const slots: { time: string; available: boolean; isLunch?: boolean }[] = [];
   for (let m = startMin; m < endMin; m += step) {
     const time = toHHMM(m);
     const passedToday = isToday && m <= nowMinutes;
+    const isLunch = lunchActive && m >= lunchStartMin && m < lunchEndMin;
     slots.push({
       time,
-      available: !occupiedSet.has(time) && !passedToday,
+      available: !occupiedSet.has(time) && !passedToday && !isLunch,
+      ...(isLunch ? { isLunch: true } : {}),
     });
   }
 

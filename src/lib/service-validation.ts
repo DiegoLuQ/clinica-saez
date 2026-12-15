@@ -16,7 +16,7 @@ const optionalTrimmedString = (max: number) =>
 
 export const serviceBaseSchema = z.object({
   name: z.string().trim().min(2).max(180),
-  category: z.enum(["clinica", "estetica", "corporal", "procedimientos"]),
+  category: z.string().trim().min(2).max(50),
   icon: z.string().trim().min(1).max(16).default("✦"),
   description: z.string().trim().min(5).max(2000),
   price: z.number().int().min(0).nullable().optional(),

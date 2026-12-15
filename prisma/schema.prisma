@@ -15,6 +15,16 @@ model AdminUser {
   updatedAt    DateTime @updatedAt
 }
 
+model ServiceCategory {
+  id        Int      @id @default(autoincrement())
+  slug      String   @unique @db.VarChar(50)
+  name      String   @db.VarChar(100)
+  sortOrder Int      @default(0)
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
 model Service {
   id                Int      @id @default(autoincrement())
   name              String   @db.VarChar(180)
@@ -71,6 +81,9 @@ model ScheduleConfig {
   slotMinutes   Int      @default(30)
   startTime     String   @default("09:00") @db.VarChar(5)
   endTime       String   @default("19:00") @db.VarChar(5)
+  hasLunchBreak Boolean  @default(false)
+  lunchStart    String   @default("13:00") @db.VarChar(5)
+  lunchEnd      String   @default("14:00") @db.VarChar(5)
   allowSaturday Boolean  @default(true)
   saturdayStart String   @default("09:00") @db.VarChar(5)
   saturdayEnd   String   @default("14:00") @db.VarChar(5)

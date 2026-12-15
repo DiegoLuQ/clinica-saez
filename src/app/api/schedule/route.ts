@@ -15,6 +15,9 @@ const updateScheduleSchema = z.object({
   ]),
   startTime: z.string().regex(hhmmRegex, "Hora inicio inválida (HH:MM)"),
   endTime: z.string().regex(hhmmRegex, "Hora término inválida (HH:MM)"),
+  hasLunchBreak: z.boolean(),
+  lunchStart: z.string().regex(hhmmRegex, "Hora inicio almuerzo inválida"),
+  lunchEnd: z.string().regex(hhmmRegex, "Hora término almuerzo inválida"),
   allowSaturday: z.boolean(),
   saturdayStart: z.string().regex(hhmmRegex, "Hora inicio sábado inválida"),
   saturdayEnd: z.string().regex(hhmmRegex, "Hora término sábado inválida"),
@@ -53,6 +56,12 @@ export async function PUT(req: Request) {
     if (d.endTime <= d.startTime) {
       return NextResponse.json(
         { error: "La hora de término debe ser mayor a la hora de inicio." },
+        { status: 400 }
+      );
+    }
+    if (d.hasLunchBreak && d.lunchEnd <= d.lunchStart) {
+      return NextResponse.json(
+        { error: "La hora de término del almuerzo debe ser mayor al inicio." },
         { status: 400 }
       );
     }

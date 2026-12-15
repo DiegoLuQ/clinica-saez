@@ -236,6 +236,34 @@ export function getServiceImage(slug: string, imageUrl?: string | null): string 
   return imageUrl || SERVICE_IMAGE_BY_SLUG[slug] || null;
 }
 
+export interface PublicCategory {
+  id: number;
+  slug: string;
+  name: string;
+  sortOrder: number;
+}
+
+const FALLBACK_CATEGORIES: PublicCategory[] = [
+  { id: 1, slug: "clinica", name: "Dermatología Clínica", sortOrder: 1 },
+  { id: 2, slug: "estetica", name: "Estética Facial", sortOrder: 2 },
+  { id: 3, slug: "corporal", name: "Corporal & Ozono", sortOrder: 3 },
+  { id: 4, slug: "procedimientos", name: "Procedimientos Menores", sortOrder: 4 },
+];
+
+export async function getPublicCategories(): Promise<PublicCategory[]> {
+  try {
+    await ensureInitialData();
+    const rows = await prisma.serviceCategory.findMany({
+      where: { active: true },
+      orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
+      select: { id: true, slug: true, name: true, sortOrder: true },
+    });
+    return rows.length > 0 ? rows : FALLBACK_CATEGORIES;
+  } catch {
+    return FALLBACK_CATEGORIES;
+  }
+}
+
 export async function getPublicServiceBySlug(
   slug: string
 ): Promise<PublicService | null> {

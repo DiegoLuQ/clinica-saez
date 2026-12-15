@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import type { PriceOption } from "@/lib/public-data";
+import type { PriceOption, PublicCategory } from "@/lib/public-data";
 
 export interface PublicServiceItem {
   id: number;
@@ -17,20 +17,13 @@ export interface PublicServiceItem {
   imageUrl?: string | null;
 }
 
-const FILTERS = [
+const DEFAULT_FILTERS = [
   { key: "todos", label: "Todos" },
   { key: "clinica", label: "Dermatología Clínica" },
   { key: "estetica", label: "Estética Facial" },
   { key: "corporal", label: "Corporal & Ozono" },
   { key: "procedimientos", label: "Procedimientos Menores" },
 ];
-
-const CATEGORY_TAG: Record<string, string> = {
-  clinica: "Dermatología Clínica",
-  estetica: "Estética Facial",
-  corporal: "Corporal & Ozono",
-  procedimientos: "Procedimientos",
-};
 
 function formatClp(amount: number): string {
   return new Intl.NumberFormat("es-CL", {
@@ -56,12 +49,30 @@ function getPriceSummary(service: PublicServiceItem): string | null {
 
 export default function ServicesCatalog({
   services,
+  categories = [],
   initialCategory = "todos",
 }: {
   services: PublicServiceItem[];
+  categories?: PublicCategory[];
   initialCategory?: string;
 }) {
-  const validInitial = FILTERS.some((f) => f.key === initialCategory)
+  const filters = useMemo(() => {
+    if (categories.length === 0) return DEFAULT_FILTERS;
+    return [
+      { key: "todos", label: "Todos" },
+      ...categories.map((c) => ({ key: c.slug, label: c.name })),
+    ];
+  }, [categories]);
+
+  const categoryLabels = useMemo(() => {
+    const map: Record<string, string> = {};
+    for (const f of filters) {
+      if (f.key !== "todos") map[f.key] = f.label;
+    }
+    return map;
+  }, [filters]);
+
+  const validInitial = filters.some((f) => f.key === initialCategory)
     ? initialCategory
     : "todos";
   const [activeFilter, setActiveFilter] = useState(validInitial);
@@ -110,7 +121,7 @@ export default function ServicesCatalog({
           role="group"
           aria-label="Filtrar servicios por categoría"
         >
-          {FILTERS.map((f) => (
+          {filters.map((f) => (
             <button
               key={f.key}
               type="button"
@@ -192,7 +203,7 @@ export default function ServicesCatalog({
                         </span>
                       </div>
                       <span className="service-cat-tag">
-                        {CATEGORY_TAG[service.category] ?? service.category}
+                        {categoryLabels[service.category] ?? service.category}
                       </span>
                       <h3>{service.name}</h3>
                       {priceLabel && (
@@ -235,7 +246,7 @@ export default function ServicesCatalog({
                   <>
                     <div className="treatment-icon">{service.icon}</div>
                     <span className="service-cat-tag">
-                      {CATEGORY_TAG[service.category] ?? service.category}
+                      {categoryLabels[service.category] ?? service.category}
                     </span>
                     <h3>{service.name}</h3>
                     {priceLabel && (

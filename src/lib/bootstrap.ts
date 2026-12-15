@@ -17,6 +17,19 @@ export async function ensureInitialData(): Promise<void> {
       });
     }
 
+    const catCount = await prisma.serviceCategory.count();
+    if (catCount === 0) {
+      await prisma.serviceCategory.createMany({
+        data: [
+          { slug: "clinica", name: "Dermatología Clínica", sortOrder: 1, active: true },
+          { slug: "estetica", name: "Estética Facial", sortOrder: 2, active: true },
+          { slug: "corporal", name: "Corporal & Ozono", sortOrder: 3, active: true },
+          { slug: "procedimientos", name: "Procedimientos Menores", sortOrder: 4, active: true },
+        ],
+        skipDuplicates: true,
+      });
+    }
+
     const serviceCount = await prisma.service.count();
     if (serviceCount === 0) {
       await prisma.service.createMany({
@@ -179,6 +192,9 @@ export async function ensureInitialData(): Promise<void> {
           slotMinutes: 30,
           startTime: "09:00",
           endTime: "19:00",
+          hasLunchBreak: false,
+          lunchStart: "13:00",
+          lunchEnd: "14:00",
           allowSaturday: true,
           saturdayStart: "09:00",
           saturdayEnd: "14:00",

@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useCallback, useEffect, useState } from "react";
+import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 
 interface AdminUser {
@@ -11,13 +11,21 @@ interface AdminUser {
 interface ServiceItem {
   id: number;
   name: string;
-  category: "clinica" | "estetica" | "corporal" | "procedimientos";
+  category: string;
   icon: string;
   description: string;
   price: number | null;
   isStandardConsult: boolean;
   active: boolean;
   sortOrder: number;
+}
+
+interface CategoryItem {
+  id: number;
+  slug: string;
+  name: string;
+  sortOrder: number;
+  active: boolean;
 }
 
 interface PromotionItem {
@@ -50,6 +58,9 @@ interface ScheduleConfigItem {
   slotMinutes: 15 | 30 | 45 | 60;
   startTime: string;
   endTime: string;
+  hasLunchBreak: boolean;
+  lunchStart: string;
+  lunchEnd: string;
   allowSaturday: boolean;
   saturdayStart: string;
   saturdayEnd: string;
@@ -89,12 +100,16 @@ export default function AdminDashboard({
 
   // Data state
   const [services, setServices] = useState<ServiceItem[]>([]);
+  const [categories, setCategories] = useState<CategoryItem[]>([]);
   const [promotions, setPromotions] = useState<PromotionItem[]>([]);
   const [submissions, setSubmissions] = useState<SubmissionItem[]>([]);
   const [schedule, setSchedule] = useState<ScheduleConfigItem>({
     slotMinutes: 30,
     startTime: "09:00",
     endTime: "19:00",
+    hasLunchBreak: false,
+    lunchStart: "13:00",
+    lunchEnd: "14:00",
     allowSaturday: true,
     saturdayStart: "09:00",
     saturdayEnd: "14:00",
@@ -124,12 +139,21 @@ export default function AdminDashboard({
 
   // New Service form
   const [svcName, setSvcName] = useState("");
-  const [svcCategory, setSvcCategory] =
-    useState<ServiceItem["category"]>("clinica");
+  const [svcCategory, setSvcCategory] = useState("clinica");
   const [svcDesc, setSvcDesc] = useState("");
   const [svcPrice, setSvcPrice] = useState("");
   const [svcImageUrl, setSvcImageUrl] = useState("");
   const [svcMetaDesc, setSvcMetaDesc] = useState("");
+
+  // New Category form
+  const [catName, setCatName] = useState("");
+
+  // Registros filters & pagination
+  const [regSearch, setRegSearch] = useState("");
+  const [regStatus, setRegStatus] = useState<"todos" | "pendiente" | "confirmada" | "cancelada">("todos");
+  const [regDate, setRegDate] = useState("");
+  const [regPage, setRegPage] = useState(1);
+  const REG_PAGE_SIZE = 15;
 
   // Password form
   const [currentPassword, setCurrentPassword] = useState("");
@@ -138,8 +162,9 @@ export default function AdminDashboard({
 
   const loadAll = useCallback(async () => {
     try {
-      const [sRes, pRes, cRes, eRes, schRes] = await Promise.all([
+      const [sRes, catRes, pRes, cRes, eRes, schRes] = await Promise.all([
         fetch("/api/services?all=1"),
+        fetch("/api/categories?all=1"),
         fetch("/api/promotions?all=1"),
         fetch("/api/contact"),
         fetch("/api/notification-emails"),
@@ -148,6 +173,10 @@ export default function AdminDashboard({
       if (sRes.ok) {
         const d = await sRes.json();
         setServices(d.services || []);
+      }
+      if (catRes.ok) {
+        const d = await catRes.json();
+        setCategories(d.categories || []);
       }
       if (pRes.ok) {
         const d = await pRes.json();
@@ -163,12 +192,42 @@ export default function AdminDashboard({
       }
       if (schRes.ok) {
         const d = await schRes.json();
-        if (d.config) setSchedule(d.config);
+        if (d.config) {
+          setSchedule({
+            hasLunchBreak: false,
+            lunchStart: "13:00",
+            lunchEnd: "14:00",
+            ...d.config,
+          });
+        }
       }
     } catch {
       // ignore
     }
   }, []);
+
+  const filteredSubmissions = useMemo(() => {
+    const q = regSearch.trim().toLowerCase();
+    return submissions.filter((item) => {
+      if (regStatus !== "todos" && item.status !== regStatus) return false;
+      if (regDate && item.appointmentDate !== regDate) return false;
+      if (!q) return true;
+      return (
+        item.patientName.toLowerCase().includes(q) ||
+        item.patientEmail.toLowerCase().includes(q) ||
+        item.patientPhone.toLowerCase().includes(q) ||
+        item.serviceName.toLowerCase().includes(q) ||
+        (item.reservationCode || "").toLowerCase().includes(q)
+      );
+    });
+  }, [submissions, regSearch, regStatus, regDate]);
+
+  const totalRegPages = Math.max(1, Math.ceil(filteredSubmissions.length / REG_PAGE_SIZE));
+  const safeRegPage = Math.min(regPage, totalRegPages);
+  const paginatedSubmissions = useMemo(() => {
+    const start = (safeRegPage - 1) * REG_PAGE_SIZE;
+    return filteredSubmissions.slice(start, start + REG_PAGE_SIZE);
+  }, [filteredSubmissions, safeRegPage]);
 
   useEffect(() => {
     if (user) {
@@ -498,6 +557,41 @@ export default function AdminDashboard({
       body: JSON.stringify({ active: !svc.active }),
     });
     await loadAll();
+  };
+
+  const handleCreateCategory = async (e: FormEvent) => {
+    e.preventDefault();
+    setStatusMsg(null);
+    const res = await fetch("/api/categories", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: catName }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      setStatusMsg({ type: "error", text: data.error || "Error al crear categoría." });
+      return;
+    }
+    setCatName("");
+    setStatusMsg({ type: "success", text: "Categoría agregada." });
+    await loadAll();
+  };
+
+  const handleToggleCategory = async (cat: CategoryItem) => {
+    await fetch(`/api/categories/${cat.id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ active: !cat.active }),
+    });
+    await loadAll();
+  };
+
+  const handleDeleteCategory = async (cat: CategoryItem) => {
+    const res = await fetch(`/api/categories/${cat.id}`, { method: "DELETE" });
+    if (res.ok) {
+      setStatusMsg({ type: "success", text: `Categoría "${cat.name}" eliminada.` });
+      await loadAll();
+    }
   };
 
   const handleChangePassword = async (e: FormEvent) => {
@@ -1051,14 +1145,22 @@ export default function AdminDashboard({
                   <label>Categoría</label>
                   <select
                     value={svcCategory}
-                    onChange={(e) =>
-                      setSvcCategory(e.target.value as ServiceItem["category"])
-                    }
+                    onChange={(e) => setSvcCategory(e.target.value)}
                   >
-                    <option value="clinica">Dermatología Clínica</option>
-                    <option value="estetica">Estética Facial</option>
-                    <option value="corporal">Corporal &amp; Ozono</option>
-                    <option value="procedimientos">Procedimientos Menores</option>
+                    {categories.length > 0 ? (
+                      categories.map((c) => (
+                        <option key={c.id} value={c.slug}>
+                          {c.name}
+                        </option>
+                      ))
+                    ) : (
+                      <>
+                        <option value="clinica">Dermatología Clínica</option>
+                        <option value="estetica">Estética Facial</option>
+                        <option value="corporal">Corporal &amp; Ozono</option>
+                        <option value="procedimientos">Procedimientos Menores</option>
+                      </>
+                    )}
                   </select>
                 </div>
                 <div className="form-group">
@@ -1108,6 +1210,81 @@ export default function AdminDashboard({
                   Crear servicio
                 </button>
               </form>
+            </section>
+
+            <section className="contact-form-card">
+              <h3>Categorías de Servicios</h3>
+              <p className="form-sub">
+                Administra las categorías disponibles en el catálogo público y al crear nuevos tratamientos.
+              </p>
+              <form
+                onSubmit={handleCreateCategory}
+                style={{
+                  display: "flex",
+                  gap: "0.75rem",
+                  flexWrap: "wrap",
+                  alignItems: "flex-end",
+                  marginBottom: "1.25rem",
+                }}
+              >
+                <div className="form-group" style={{ flex: "1 1 240px", marginBottom: 0 }}>
+                  <label>Nueva categoría</label>
+                  <input
+                    type="text"
+                    placeholder="Ej. Láser Dermatológico"
+                    value={catName}
+                    onChange={(e) => setCatName(e.target.value)}
+                    minLength={2}
+                    maxLength={100}
+                    required
+                  />
+                </div>
+                <button type="submit" className="btn btn-primary">
+                  Agregar categoría
+                </button>
+              </form>
+
+              <div style={{ overflowX: "auto" }}>
+                <table style={{ width: "100%", borderCollapse: "collapse" }}>
+                  <thead>
+                    <tr style={{ textAlign: "left", borderBottom: "1px solid #d5cfc2" }}>
+                      <th style={{ padding: "0.55rem" }}>Nombre</th>
+                      <th style={{ padding: "0.55rem" }}>Slug</th>
+                      <th style={{ padding: "0.55rem" }}>Estado</th>
+                      <th style={{ padding: "0.55rem" }}>Acciones</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {categories.map((cat) => (
+                      <tr key={cat.id} style={{ borderBottom: "1px solid #ebe6dc" }}>
+                        <td style={{ padding: "0.55rem", fontWeight: 600 }}>{cat.name}</td>
+                        <td style={{ padding: "0.55rem", fontSize: "0.85rem", color: "#5b6659" }}>
+                          {cat.slug}
+                        </td>
+                        <td style={{ padding: "0.55rem", fontSize: "0.85rem" }}>
+                          {cat.active ? "Activa" : "Oculta"}
+                        </td>
+                        <td style={{ padding: "0.55rem", display: "flex", gap: "0.4rem" }}>
+                          <button
+                            type="button"
+                            className="btn btn-sm btn-outline"
+                            onClick={() => handleToggleCategory(cat)}
+                          >
+                            {cat.active ? "Ocultar" : "Activar"}
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-sm btn-outline"
+                            onClick={() => handleDeleteCategory(cat)}
+                          >
+                            Eliminar
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </section>
           </div>
         )}
@@ -1311,6 +1488,58 @@ export default function AdminDashboard({
               >
                 <input
                   type="checkbox"
+                  checked={schedule.hasLunchBreak}
+                  onChange={(e) =>
+                    setSchedule({ ...schedule, hasLunchBreak: e.target.checked })
+                  }
+                />
+                <span>Habilitar horario de almuerzo (deshabilita esas horas en el formulario)</span>
+              </label>
+
+              {schedule.hasLunchBreak && (
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+                    gap: "1rem",
+                    marginBottom: "0.5rem",
+                  }}
+                >
+                  <div className="form-group">
+                    <label>Inicio Almuerzo</label>
+                    <input
+                      type="time"
+                      value={schedule.lunchStart}
+                      onChange={(e) =>
+                        setSchedule({ ...schedule, lunchStart: e.target.value })
+                      }
+                      required
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>Término Almuerzo</label>
+                    <input
+                      type="time"
+                      value={schedule.lunchEnd}
+                      onChange={(e) =>
+                        setSchedule({ ...schedule, lunchEnd: e.target.value })
+                      }
+                      required
+                    />
+                  </div>
+                </div>
+              )}
+
+              <label
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "0.5rem",
+                  marginBottom: "1rem",
+                }}
+              >
+                <input
+                  type="checkbox"
                   checked={schedule.allowSaturday}
                   onChange={(e) =>
                     setSchedule({ ...schedule, allowSaturday: e.target.checked })
@@ -1372,23 +1601,82 @@ export default function AdminDashboard({
               Solo las reservas <strong>Confirmadas</strong> bloquean esa fecha y
               hora en el selector del formulario público.
             </p>
-            {submissions.length === 0 ? (
-              <p>Aún no hay registros guardados.</p>
+
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
+                gap: "0.75rem",
+                marginTop: "1rem",
+                marginBottom: "1rem",
+              }}
+            >
+              <input
+                type="search"
+                placeholder="Buscar paciente, código, servicio..."
+                value={regSearch}
+                onChange={(e) => {
+                  setRegSearch(e.target.value);
+                  setRegPage(1);
+                }}
+                style={{ padding: "0.55rem 0.75rem" }}
+              />
+              <select
+                value={regStatus}
+                onChange={(e) => {
+                  setRegStatus(e.target.value as typeof regStatus);
+                  setRegPage(1);
+                }}
+                style={{ padding: "0.55rem 0.75rem" }}
+              >
+                <option value="todos">Todos los estados</option>
+                <option value="pendiente">Pendiente</option>
+                <option value="confirmada">Confirmada</option>
+                <option value="cancelada">Cancelada</option>
+              </select>
+              <input
+                type="date"
+                value={regDate}
+                onChange={(e) => {
+                  setRegDate(e.target.value);
+                  setRegPage(1);
+                }}
+                style={{ padding: "0.55rem 0.75rem" }}
+              />
+              {(regSearch || regStatus !== "todos" || regDate) && (
+                <button
+                  type="button"
+                  className="btn btn-sm btn-outline"
+                  onClick={() => {
+                    setRegSearch("");
+                    setRegStatus("todos");
+                    setRegDate("");
+                    setRegPage(1);
+                  }}
+                >
+                  Limpiar filtros
+                </button>
+              )}
+            </div>
+
+            {filteredSubmissions.length === 0 ? (
+              <p>No hay registros que coincidan con los filtros.</p>
             ) : (
-              <div style={{ overflowX: "auto", marginTop: "1rem" }}>
-                <table style={{ width: "100%", borderCollapse: "collapse" }}>
-                  <thead>
-                    <tr style={{ textAlign: "left", borderBottom: "1px solid #d5cfc2" }}>
-                      <th style={{ padding: "0.6rem" }}>Código</th>
-                      <th style={{ padding: "0.6rem" }}>Día / Hora</th>
-                      <th style={{ padding: "0.6rem" }}>Paciente</th>
-                      <th style={{ padding: "0.6rem" }}>Servicio</th>
-                      <th style={{ padding: "0.6rem" }}>Estado</th>
-                      <th style={{ padding: "0.6rem" }}>Acciones</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {submissions.map((item) => (
+              <>
+                <div style={{ overflowX: "auto", marginTop: "0.5rem" }}>
+                  <table style={{ width: "100%", borderCollapse: "collapse" }}>
+                    <thead>
+                      <tr style={{ textAlign: "left", borderBottom: "1px solid #d5cfc2" }}>
+                        <th style={{ padding: "0.6rem" }}>Código</th>
+                        <th style={{ padding: "0.6rem" }}>Día / Hora</th>
+                        <th style={{ padding: "0.6rem" }}>Paciente</th>
+                        <th style={{ padding: "0.6rem" }}>Servicio</th>
+                        <th style={{ padding: "0.6rem" }}>Estado</th>
+                        <th style={{ padding: "0.6rem" }}>Acciones</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {paginatedSubmissions.map((item) => (
                       <tr key={item.id} style={{ borderBottom: "1px solid #ebe6dc" }}>
                         <td style={{ padding: "0.6rem", fontSize: "0.85rem" }}>
                           <strong>{item.reservationCode || `#${item.id}`}</strong>
@@ -1473,6 +1761,47 @@ export default function AdminDashboard({
                   </tbody>
                 </table>
               </div>
+
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  flexWrap: "wrap",
+                  gap: "0.75rem",
+                  marginTop: "1rem",
+                  paddingTop: "0.75rem",
+                  borderTop: "1px solid #ebe6dc",
+                }}
+              >
+                <span style={{ fontSize: "0.85rem", color: "#5b6659" }}>
+                  Mostrando {(safeRegPage - 1) * REG_PAGE_SIZE + 1}–
+                  {Math.min(safeRegPage * REG_PAGE_SIZE, filteredSubmissions.length)} de{" "}
+                  {filteredSubmissions.length} registros (máx. 15 por página)
+                </span>
+                <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-outline"
+                    disabled={safeRegPage <= 1}
+                    onClick={() => setRegPage((p) => Math.max(1, p - 1))}
+                  >
+                    ← Anterior
+                  </button>
+                  <span style={{ fontSize: "0.85rem", fontWeight: 600 }}>
+                    Página {safeRegPage} de {totalRegPages}
+                  </span>
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-outline"
+                    disabled={safeRegPage >= totalRegPages}
+                    onClick={() => setRegPage((p) => Math.min(totalRegPages, p + 1))}
+                  >
+                    Siguiente →
+                  </button>
+                </div>
+              </div>
+              </>
             )}
           </section>
         )}

@@ -5,7 +5,11 @@ import Footer from "@/components/Footer";
 import FloatingWhatsApp from "@/components/FloatingWhatsApp";
 import ScrollEffects from "@/components/ScrollEffects";
 import ServicesCatalog from "@/components/ServicesCatalog";
-import { getPublicServices, getServiceImage } from "@/lib/public-data";
+import {
+  getPublicCategories,
+  getPublicServices,
+  getServiceImage,
+} from "@/lib/public-data";
 
 export const dynamic = "force-dynamic";
 
@@ -78,8 +82,9 @@ export default async function ServiciosPage({
 }: {
   searchParams: Promise<{ categoria?: string }>;
 }) {
-  const [services, params] = await Promise.all([
+  const [services, categories, params] = await Promise.all([
     getPublicServices(),
+    getPublicCategories(),
     searchParams,
   ]);
   const servicesWithImages = services.map((s) => ({
@@ -205,6 +210,7 @@ export default async function ServiciosPage({
         <div className="container">
           <ServicesCatalog
             services={servicesWithImages}
+            categories={categories}
             initialCategory={params.categoria ?? "todos"}
           />
         </div>

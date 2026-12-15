@@ -18,6 +18,7 @@ interface ContactFormProps {
 interface SlotItem {
   time: string;
   available: boolean;
+  isLunch?: boolean;
 }
 
 interface CreatedReservation {
@@ -358,7 +359,12 @@ export default function ContactForm({
                           : { color: "#9ca3af", backgroundColor: "#f3f4f6" }
                       }
                     >
-                      {slot.time} hrs{slot.available ? "" : " (Ocupada)"}
+                      {slot.time} hrs
+                      {slot.available
+                        ? ""
+                        : slot.isLunch
+                          ? " (Horario de almuerzo)"
+                          : " (Ocupada)"}
                     </option>
                   ))}
               </select>
