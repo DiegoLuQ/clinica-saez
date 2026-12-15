@@ -128,6 +128,8 @@ export default function AdminDashboard({
     useState<ServiceItem["category"]>("clinica");
   const [svcDesc, setSvcDesc] = useState("");
   const [svcPrice, setSvcPrice] = useState("");
+  const [svcImageUrl, setSvcImageUrl] = useState("");
+  const [svcMetaDesc, setSvcMetaDesc] = useState("");
 
   // Password form
   const [currentPassword, setCurrentPassword] = useState("");
@@ -457,6 +459,8 @@ export default function AdminDashboard({
         category: svcCategory,
         description: svcDesc,
         price: parsedPrice,
+        imageUrl: svcImageUrl.trim() || null,
+        metaDescription: svcMetaDesc.trim() || null,
       }),
     });
     const data = await res.json();
@@ -467,6 +471,8 @@ export default function AdminDashboard({
     setSvcName("");
     setSvcDesc("");
     setSvcPrice("");
+    setSvcImageUrl("");
+    setSvcMetaDesc("");
     setStatusMsg({ type: "success", text: "Servicio agregado." });
     await loadAll();
   };
@@ -1076,6 +1082,26 @@ export default function AdminDashboard({
                     onChange={(e) => setSvcDesc(e.target.value)}
                     maxLength={1000}
                     required
+                  />
+                </div>
+                <div className="form-group">
+                  <label>URL de imagen (opcional)</label>
+                  <input
+                    type="text"
+                    placeholder="/imgs/webp/mi-servicio.webp o https://..."
+                    value={svcImageUrl}
+                    onChange={(e) => setSvcImageUrl(e.target.value)}
+                    maxLength={500}
+                  />
+                </div>
+                <div className="form-group">
+                  <label>Meta description SEO (opcional, máx. 320)</label>
+                  <input
+                    type="text"
+                    placeholder="Descripción corta para Google..."
+                    value={svcMetaDesc}
+                    onChange={(e) => setSvcMetaDesc(e.target.value)}
+                    maxLength={320}
                   />
                 </div>
                 <button type="submit" className="btn btn-primary">

@@ -2,6 +2,11 @@ import { prisma } from "./prisma";
 import { ensureInitialData } from "./bootstrap";
 import { getCurrentVisiblePromotion } from "./promotion";
 
+export interface PriceOption {
+  label: string;
+  price: number;
+}
+
 export interface PublicService {
   id: number;
   name: string;
@@ -10,10 +15,49 @@ export interface PublicService {
   icon: string;
   description: string;
   price: number | null;
+  priceOptions: PriceOption[];
+  highlights: string[];
+  imageUrl: string | null;
+  seoTitle: string | null;
+  metaDescription: string | null;
   isStandardConsult: boolean;
 }
 
-const FALLBACK_SERVICES: PublicService[] = [
+function parsePriceOptions(value: unknown): PriceOption[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .filter(
+      (item): item is { label: string; price: number } =>
+        Boolean(item) &&
+        typeof item === "object" &&
+        typeof (item as { label?: unknown }).label === "string" &&
+        typeof (item as { price?: unknown }).price === "number"
+    )
+    .map((item) => ({ label: item.label.trim(), price: Math.round(item.price) }));
+}
+
+function parseHighlights(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .filter((item): item is string => typeof item === "string" && item.trim().length > 0)
+    .map((item) => item.trim());
+}
+
+export const SERVICE_IMAGE_BY_SLUG: Record<string, string> = {
+  "consulta-dermatologica-estandar": "/imgs/webp/serv-consulta-dermatologica.webp",
+  "manchas-quemaduras-cicatrices": "/imgs/webp/serv-manchas-cicatrices.webp",
+  "evaluacion-lunares-quistes": "/imgs/webp/serv-lunares-quistes.webp",
+  "tratamiento-acne-secuelas": "/imgs/webp/serv-acne-secuelas.webp",
+  "alergias-dermatitis-hongos": "/imgs/webp/serv-alergias-hongos.webp",
+  "reseccion-verrugas-acrocordones": "/imgs/webp/serv-reseccion-verrugas.webp",
+  "caida-del-cabello-alopecia": "/imgs/webp/serv-caida-cabello.webp",
+  "hollywood-peeling-piel-solar": "/imgs/webp/serv-hollywood-peeling.webp",
+  "toxina-botulinica-acido-hialuronico": "/imgs/webp/serv-toxina-botulinica.webp",
+  "medicina-estetica-corporal": "/imgs/webp/serv-medicina-corporal.webp",
+};
+
+const FALLBACK_SERVICES: PublicService[] = (
+  [
   {
     id: 1,
     name: "Consulta Dermatológica Estándar",
@@ -135,7 +179,15 @@ const FALLBACK_SERVICES: PublicService[] = [
     price: null,
     isStandardConsult: false,
   },
-];
+] as const
+).map((item) => ({
+  ...item,
+  priceOptions: [],
+  highlights: [],
+  imageUrl: SERVICE_IMAGE_BY_SLUG[item.slug] ?? null,
+  seoTitle: null,
+  metaDescription: null,
+}));
 
 export async function getPublicServices(): Promise<PublicService[]> {
   try {
@@ -151,30 +203,37 @@ export async function getPublicServices(): Promise<PublicService[]> {
         icon: true,
         description: true,
         price: true,
+        priceOptions: true,
+        highlights: true,
+        imageUrl: true,
+        seoTitle: true,
+        metaDescription: true,
         isStandardConsult: true,
       },
     });
-    return rows.length > 0 ? rows : FALLBACK_SERVICES;
+    if (rows.length === 0) return FALLBACK_SERVICES;
+    return rows.map((row) => ({
+      id: row.id,
+      name: row.name,
+      slug: row.slug,
+      category: row.category,
+      icon: row.icon,
+      description: row.description,
+      price: row.price,
+      priceOptions: parsePriceOptions(row.priceOptions),
+      highlights: parseHighlights(row.highlights),
+      imageUrl: row.imageUrl || SERVICE_IMAGE_BY_SLUG[row.slug] || null,
+      seoTitle: row.seoTitle,
+      metaDescription: row.metaDescription,
+      isStandardConsult: row.isStandardConsult,
+    }));
   } catch {
     return FALLBACK_SERVICES;
   }
 }
 
-export const SERVICE_IMAGE_BY_SLUG: Record<string, string> = {
-  "consulta-dermatologica-estandar": "/imgs/webp/serv-consulta-dermatologica.webp",
-  "manchas-quemaduras-cicatrices": "/imgs/webp/serv-manchas-cicatrices.webp",
-  "evaluacion-lunares-quistes": "/imgs/webp/serv-lunares-quistes.webp",
-  "tratamiento-acne-secuelas": "/imgs/webp/serv-acne-secuelas.webp",
-  "alergias-dermatitis-hongos": "/imgs/webp/serv-alergias-hongos.webp",
-  "reseccion-verrugas-acrocordones": "/imgs/webp/serv-reseccion-verrugas.webp",
-  "caida-del-cabello-alopecia": "/imgs/webp/serv-caida-cabello.webp",
-  "hollywood-peeling-piel-solar": "/imgs/webp/serv-hollywood-peeling.webp",
-  "toxina-botulinica-acido-hialuronico": "/imgs/webp/serv-toxina-botulinica.webp",
-  "medicina-estetica-corporal": "/imgs/webp/serv-medicina-corporal.webp",
-};
-
-export function getServiceImage(slug: string): string | null {
-  return SERVICE_IMAGE_BY_SLUG[slug] ?? null;
+export function getServiceImage(slug: string, imageUrl?: string | null): string | null {
+  return imageUrl || SERVICE_IMAGE_BY_SLUG[slug] || null;
 }
 
 export async function getPublicServiceBySlug(

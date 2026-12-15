@@ -1,18 +1,8 @@
 import { NextResponse } from "next/server";
-import { z } from "zod";
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { getAdminSession } from "@/lib/auth";
-
-const updateServiceSchema = z.object({
-  name: z.string().trim().min(2).max(180).optional(),
-  category: z.enum(["clinica", "estetica", "corporal", "procedimientos"]).optional(),
-  icon: z.string().trim().min(1).max(16).optional(),
-  description: z.string().trim().min(5).max(1000).optional(),
-  price: z.number().int().min(0).nullable().optional(),
-  isStandardConsult: z.boolean().optional(),
-  active: z.boolean().optional(),
-  sortOrder: z.number().int().min(0).optional(),
-});
+import { updateServiceSchema } from "@/lib/service-validation";
 
 export async function PUT(
   req: Request,
@@ -39,9 +29,28 @@ export async function PUT(
       );
     }
 
+    const { priceOptions, highlights, ...rest } = parsed.data;
+    const updateData: Prisma.ServiceUpdateInput = {
+      ...rest,
+      ...(priceOptions !== undefined
+        ? {
+            priceOptions:
+              priceOptions && priceOptions.length > 0
+                ? priceOptions
+                : Prisma.DbNull,
+          }
+        : {}),
+      ...(highlights !== undefined
+        ? {
+            highlights:
+              highlights && highlights.length > 0 ? highlights : Prisma.DbNull,
+          }
+        : {}),
+    };
+
     const service = await prisma.service.update({
       where: { id: numericId },
-      data: parsed.data,
+      data: updateData,
     });
 
     return NextResponse.json({ service });

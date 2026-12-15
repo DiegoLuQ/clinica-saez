@@ -1,19 +1,9 @@
 import { NextResponse } from "next/server";
-import { z } from "zod";
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { getAdminSession } from "@/lib/auth";
 import { ensureInitialData } from "@/lib/bootstrap";
-
-const createServiceSchema = z.object({
-  name: z.string().trim().min(2).max(180),
-  category: z.enum(["clinica", "estetica", "corporal", "procedimientos"]),
-  icon: z.string().trim().min(1).max(16).default("✦"),
-  description: z.string().trim().min(5).max(1000),
-  price: z.number().int().min(0).nullable().optional(),
-  isStandardConsult: z.boolean().optional(),
-  active: z.boolean().optional(),
-  sortOrder: z.number().int().min(0).optional(),
-});
+import { serviceBaseSchema } from "@/lib/service-validation";
 
 function toSlug(name: string): string {
   return (
@@ -64,7 +54,7 @@ export async function POST(req: Request) {
 
   try {
     const body = await req.json();
-    const parsed = createServiceSchema.safeParse(body);
+    const parsed = serviceBaseSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
         { error: parsed.error.issues[0]?.message || "Datos inválidos." },
@@ -81,6 +71,17 @@ export async function POST(req: Request) {
         icon: data.icon,
         description: data.description,
         price: data.price ?? null,
+        priceOptions:
+          data.priceOptions && data.priceOptions.length > 0
+            ? data.priceOptions
+            : Prisma.DbNull,
+        highlights:
+          data.highlights && data.highlights.length > 0
+            ? data.highlights
+            : Prisma.DbNull,
+        imageUrl: data.imageUrl ?? null,
+        seoTitle: data.seoTitle ?? null,
+        metaDescription: data.metaDescription ?? null,
         isStandardConsult: data.isStandardConsult ?? false,
         active: data.active ?? true,
         sortOrder: data.sortOrder ?? 99,

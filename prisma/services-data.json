@@ -1,0 +1,49 @@
+[
+  {
+    "name": "Armonización Facial — Triángulo de la Juventud",
+    "slug": "armonizacion-facial-triangulo-juventud",
+    "category": "estetica",
+    "icon": "✦",
+    "description": "Recupera la armonía y firmeza del rostro devolviendo volumen a pómulos y mejillas y definiendo el reborde mandibular para un resultado natural.",
+    "price": 500000,
+    "priceOptions": [
+      { "label": "3 jeringas", "price": 500000 },
+      { "label": "5 jeringas", "price": 750000 },
+      { "label": "7 jeringas", "price": 1020000 }
+    ],
+    "highlights": [
+      "Región malar y pómulos",
+      "Región temporal",
+      "Boca y nariz",
+      "Reborde mandibular definido"
+    ],
+    "imageUrl": "/imgs/webp/serv-toxina-botulinica.webp",
+    "seoTitle": "Armonización Facial en Iquique · Triángulo de la Juventud | Clínica Sáez",
+    "metaDescription": "Armonización facial en Iquique con ácido hialurónico: pómulos, mejillas y reborde mandibular desde $500.000 con el Dr. Cristian Sáez en Clínica Sáez.",
+    "active": true,
+    "sortOrder": 20
+  },
+  {
+    "name": "Tratamiento Bioestimulador ADN de Salmón (Polinucleótidos)",
+    "slug": "bioestimulador-adn-salmon-polinucleotidos",
+    "category": "estetica",
+    "icon": "✧",
+    "description": "Moléculas inyectables compuestas por cadenas de nucleótidos con propiedades regenerativas y reparadoras para revitalizar la piel en profundidad.",
+    "price": 160000,
+    "priceOptions": [
+      { "label": "1 ml (Promoción)", "price": 160000 },
+      { "label": "2 ml (Promoción)", "price": 300000 }
+    ],
+    "highlights": [
+      "Promueve regeneración celular",
+      "Mejora elasticidad e hidratación de la piel",
+      "Estimula la producción de colágeno",
+      "Ideal para arrugas, cicatrices y daño solar"
+    ],
+    "imageUrl": "/imgs/webp/serv-hollywood-peeling.webp",
+    "seoTitle": "Bioestimulador ADN de Salmón en Iquique · Polinucleótidos | Clínica Sáez",
+    "metaDescription": "Tratamiento bioestimulador con ADN de salmón (polinucleótidos) en Iquique. Regeneración celular y colágeno desde $160.000 en Clínica Sáez.",
+    "active": true,
+    "sortOrder": 21
+  }
+]

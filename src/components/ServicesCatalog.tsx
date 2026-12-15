@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
+import type { PriceOption } from "@/lib/public-data";
 
 export interface PublicServiceItem {
   id: number;
@@ -11,16 +12,25 @@ export interface PublicServiceItem {
   icon: string;
   description: string;
   price: number | null;
+  priceOptions?: PriceOption[];
+  highlights?: string[];
   imageUrl?: string | null;
 }
 
 const FILTERS = [
-  { key: "todos", label: "Todos los tratamientos" },
+  { key: "todos", label: "Todos" },
   { key: "clinica", label: "Dermatología Clínica" },
   { key: "estetica", label: "Estética Facial" },
   { key: "corporal", label: "Corporal & Ozono" },
   { key: "procedimientos", label: "Procedimientos Menores" },
 ];
+
+const CATEGORY_TAG: Record<string, string> = {
+  clinica: "Dermatología Clínica",
+  estetica: "Estética Facial",
+  corporal: "Corporal & Ozono",
+  procedimientos: "Procedimientos",
+};
 
 function formatClp(amount: number): string {
   return new Intl.NumberFormat("es-CL", {
@@ -28,6 +38,20 @@ function formatClp(amount: number): string {
     currency: "CLP",
     maximumFractionDigits: 0,
   }).format(amount);
+}
+
+function getPriceSummary(service: PublicServiceItem): string | null {
+  const opts = service.priceOptions ?? [];
+  if (opts.length > 0) {
+    const minPrice = Math.min(...opts.map((o) => o.price));
+    return opts.length > 1
+      ? `Desde ${formatClp(minPrice)}`
+      : `${opts[0].label}: ${formatClp(opts[0].price)}`;
+  }
+  if (service.price != null) {
+    return `Valor: ${formatClp(service.price)}`;
+  }
+  return null;
 }
 
 export default function ServicesCatalog({
@@ -41,119 +65,215 @@ export default function ServicesCatalog({
     ? initialCategory
     : "todos";
   const [activeFilter, setActiveFilter] = useState(validInitial);
+  const [searchQuery, setSearchQuery] = useState("");
 
-  const visibleServices =
-    activeFilter === "todos"
-      ? services
-      : services.filter((s) => s.category === activeFilter);
+  const categoryCounts = useMemo(() => {
+    const counts: Record<string, number> = { todos: services.length };
+    for (const s of services) {
+      counts[s.category] = (counts[s.category] ?? 0) + 1;
+    }
+    return counts;
+  }, [services]);
+
+  const handleFilterChange = (categoryKey: string) => {
+    setActiveFilter(categoryKey);
+    if (typeof window !== "undefined") {
+      const url = new URL(window.location.href);
+      if (categoryKey === "todos") {
+        url.searchParams.delete("categoria");
+      } else {
+        url.searchParams.set("categoria", categoryKey);
+      }
+      window.history.replaceState({}, "", url.toString());
+    }
+  };
+
+  const visibleServices = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return services.filter((s) => {
+      if (activeFilter !== "todos" && s.category !== activeFilter) return false;
+      if (!q) return true;
+      const inName = s.name.toLowerCase().includes(q);
+      const inDesc = s.description.toLowerCase().includes(q);
+      const inHighlights = (s.highlights ?? []).some((h) =>
+        h.toLowerCase().includes(q)
+      );
+      return inName || inDesc || inHighlights;
+    });
+  }, [services, activeFilter, searchQuery]);
 
   return (
     <>
-      <div
-        className="service-filters reveal"
-        data-effect="fade-up"
-        role="group"
-        aria-label="Filtrar servicios por categoría"
-      >
-        {FILTERS.map((f) => (
-          <button
-            key={f.key}
-            type="button"
-            className={`filter-pill ${activeFilter === f.key ? "active" : ""}`}
-            onClick={() => setActiveFilter(f.key)}
-          >
-            {f.label}
-          </button>
-        ))}
+      <div className="catalog-toolbar reveal" data-effect="fade-up">
+        <div
+          className="service-filters"
+          role="group"
+          aria-label="Filtrar servicios por categoría"
+        >
+          {FILTERS.map((f) => (
+            <button
+              key={f.key}
+              type="button"
+              className={`filter-pill ${activeFilter === f.key ? "active" : ""}`}
+              onClick={() => handleFilterChange(f.key)}
+            >
+              <span>{f.label}</span>
+              <span className="filter-count">{categoryCounts[f.key] ?? 0}</span>
+            </button>
+          ))}
+        </div>
+
+        <div className="catalog-search-wrap">
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Buscar tratamiento (ej. bioestimulador, acné, labios...)"
+            aria-label="Buscar tratamientos"
+            className="catalog-search-input"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              className="catalog-search-clear"
+              onClick={() => setSearchQuery("")}
+              aria-label="Limpiar búsqueda"
+            >
+              ×
+            </button>
+          )}
+        </div>
       </div>
 
-      <div className="treatments-grid reveal" data-effect="fade-up">
-        {visibleServices.map((service) => (
-          <article
-            key={service.id}
-            className={
-              service.imageUrl ? "featured-treatment-card" : "treatment-card"
-            }
+      {visibleServices.length === 0 ? (
+        <div className="catalog-empty">
+          <p>
+            No encontramos tratamientos que coincidan con{" "}
+            <strong>&ldquo;{searchQuery}&rdquo;</strong>.
+          </p>
+          <button
+            type="button"
+            className="btn-secondary"
+            onClick={() => {
+              setSearchQuery("");
+              handleFilterChange("todos");
+            }}
           >
-            {service.imageUrl ? (
-              <>
-                <div className="featured-treatment-media">
-                  <img
-                    src={service.imageUrl}
-                    alt={service.name}
-                    loading="lazy"
-                  />
-                </div>
-                <div className="featured-treatment-body">
-                  <div className="featured-treatment-badge" aria-hidden="true">
-                    <span style={{ fontSize: "1.05rem", lineHeight: 1 }}>
-                      {service.icon}
+            Ver todos los tratamientos
+          </button>
+        </div>
+      ) : (
+        <div className="treatments-grid reveal" data-effect="fade-up">
+          {visibleServices.map((service) => {
+            const priceLabel = getPriceSummary(service);
+            const highlights = (service.highlights ?? []).slice(0, 3);
+            const optionsCount = (service.priceOptions ?? []).length;
+
+            return (
+              <article
+                key={service.id}
+                className={
+                  service.imageUrl ? "featured-treatment-card" : "treatment-card"
+                }
+              >
+                {service.imageUrl ? (
+                  <>
+                    <div className="featured-treatment-media">
+                      <img
+                        src={service.imageUrl}
+                        alt={service.name}
+                        loading="lazy"
+                      />
+                    </div>
+                    <div className="featured-treatment-body">
+                      <div className="featured-treatment-badge" aria-hidden="true">
+                        <span style={{ fontSize: "1.05rem", lineHeight: 1 }}>
+                          {service.icon}
+                        </span>
+                      </div>
+                      <span className="service-cat-tag">
+                        {CATEGORY_TAG[service.category] ?? service.category}
+                      </span>
+                      <h3>{service.name}</h3>
+                      {priceLabel && (
+                        <div className="service-price-row">
+                          <span className="service-price-pill">{priceLabel}</span>
+                          {optionsCount > 1 && (
+                            <span className="service-options-pill">
+                              {optionsCount} opciones
+                            </span>
+                          )}
+                        </div>
+                      )}
+                      <p>{service.description}</p>
+                      {highlights.length > 0 && (
+                        <ul className="service-highlights-mini">
+                          {highlights.map((h) => (
+                            <li key={h}>{h}</li>
+                          ))}
+                        </ul>
+                      )}
+                      <div className="treatment-card-actions">
+                        <Link
+                          href={`/servicios/${service.slug}`}
+                          className="featured-treatment-btn"
+                        >
+                          <span>Ver ficha</span>
+                          <span aria-hidden="true">→</span>
+                        </Link>
+                        <Link
+                          href={`/contacto?tratamiento=${encodeURIComponent(service.name)}`}
+                          className="card-link card-link-muted"
+                          style={{ whiteSpace: "nowrap" }}
+                        >
+                          Agendar →
+                        </Link>
+                      </div>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div className="treatment-icon">{service.icon}</div>
+                    <span className="service-cat-tag">
+                      {CATEGORY_TAG[service.category] ?? service.category}
                     </span>
-                  </div>
-                  <h3>{service.name}</h3>
-                  {service.price != null && (
-                    <p
-                      style={{
-                        fontWeight: 700,
-                        color: "var(--olive-deep)",
-                        marginBottom: "0.4rem",
-                        flex: "none",
-                      }}
-                    >
-                      Valor consulta: {formatClp(service.price)}
-                    </p>
-                  )}
-                  <p>{service.description}</p>
-                  <div className="treatment-card-actions">
-                    <Link
-                      href={`/servicios/${service.slug}`}
-                      className="featured-treatment-btn"
-                    >
-                      <span>Ver ficha</span>
-                      <span aria-hidden="true">→</span>
-                    </Link>
-                    <Link
-                      href={`/contacto?tratamiento=${encodeURIComponent(service.name)}`}
-                      className="card-link card-link-muted"
-                      style={{ whiteSpace: "nowrap" }}
-                    >
-                      Agendar →
-                    </Link>
-                  </div>
-                </div>
-              </>
-            ) : (
-              <>
-                <div className="treatment-icon">{service.icon}</div>
-                <h3>{service.name}</h3>
-                {service.price != null && (
-                  <p
-                    style={{
-                      fontWeight: 700,
-                      color: "var(--olive-deep)",
-                      marginBottom: "0.4rem",
-                    }}
-                  >
-                    Valor consulta: {formatClp(service.price)}
-                  </p>
+                    <h3>{service.name}</h3>
+                    {priceLabel && (
+                      <div className="service-price-row">
+                        <span className="service-price-pill">{priceLabel}</span>
+                        {optionsCount > 1 && (
+                          <span className="service-options-pill">
+                            {optionsCount} opciones
+                          </span>
+                        )}
+                      </div>
+                    )}
+                    <p>{service.description}</p>
+                    {highlights.length > 0 && (
+                      <ul className="service-highlights-mini">
+                        {highlights.map((h) => (
+                          <li key={h}>{h}</li>
+                        ))}
+                      </ul>
+                    )}
+                    <div className="treatment-card-actions">
+                      <Link href={`/servicios/${service.slug}`} className="card-link">
+                        Ver ficha →
+                      </Link>
+                      <Link
+                        href={`/contacto?tratamiento=${encodeURIComponent(service.name)}`}
+                        className="card-link card-link-muted"
+                      >
+                        Agendar →
+                      </Link>
+                    </div>
+                  </>
                 )}
-                <p>{service.description}</p>
-                <div className="treatment-card-actions">
-                  <Link href={`/servicios/${service.slug}`} className="card-link">
-                    Ver ficha →
-                  </Link>
-                  <Link
-                    href={`/contacto?tratamiento=${encodeURIComponent(service.name)}`}
-                    className="card-link card-link-muted"
-                  >
-                    Agendar →
-                  </Link>
-                </div>
-              </>
-            )}
-          </article>
-        ))}
-      </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
     </>
   );
 }

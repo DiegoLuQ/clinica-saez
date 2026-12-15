@@ -81,9 +81,26 @@ export async function generateMetadata({
     };
   }
 
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://clinicasaez.cl";
+  const canonical = `${siteUrl}/servicios/${service.slug}`;
+  const title = service.seoTitle || `${service.name} en Iquique | Clínica Sáez`;
+  const description =
+    service.metaDescription ||
+    `${service.description} Atención médica especializada con el Dr. Cristian Sáez en Edificio Galeno, Iquique.`;
+  const ogImage = getServiceImage(service.slug, service.imageUrl);
+
   return {
-    title: `${service.name} en Iquique | Clínica Sáez`,
-    description: `${service.description} Atención médica con el Dr. Cristian Sáez en Edificio Galeno, Iquique.`,
+    title,
+    description,
+    alternates: { canonical },
+    openGraph: {
+      title,
+      description,
+      url: canonical,
+      type: "article",
+      locale: "es_CL",
+      ...(ogImage ? { images: [{ url: ogImage, alt: service.name }] } : {}),
+    },
   };
 }
 
@@ -118,13 +135,64 @@ export default async function ServicioDetallePage({
     )
     .slice(0, 3);
 
-  const serviceImage = getServiceImage(service.slug);
+  const serviceImage = getServiceImage(service.slug, service.imageUrl);
   const whatsappUrl = getWhatsAppUrl(
     `Hola Clínica Sáez, quisiera consultar por ${service.name} con el Dr. Cristian Sáez.`
   );
 
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://clinicasaez.cl";
+  const minOptionPrice =
+    service.priceOptions.length > 0
+      ? Math.min(...service.priceOptions.map((o) => o.price))
+      : service.price;
+
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "MedicalProcedure",
+        name: service.name,
+        description: service.metaDescription || service.description,
+        url: `${siteUrl}/servicios/${service.slug}`,
+        ...(serviceImage ? { image: `${siteUrl}${serviceImage.startsWith("/") ? serviceImage : `/${serviceImage}`}` } : {}),
+        ...(minOptionPrice != null
+          ? {
+              offers: {
+                "@type": "Offer",
+                priceCurrency: "CLP",
+                price: minOptionPrice,
+                availability: "https://schema.org/InStock",
+              },
+            }
+          : {}),
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Inicio", item: `${siteUrl}/` },
+          {
+            "@type": "ListItem",
+            position: 2,
+            name: "Servicios",
+            item: `${siteUrl}/servicios`,
+          },
+          {
+            "@type": "ListItem",
+            position: 3,
+            name: service.name,
+            item: `${siteUrl}/servicios/${service.slug}`,
+          },
+        ],
+      },
+    ],
+  };
+
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
       <Navbar />
       <ScrollEffects />
 
@@ -142,9 +210,34 @@ export default async function ServicioDetallePage({
           <h1>{service.name}</h1>
           <p>{service.description}</p>
 
-          {service.price != null && (
-            <div className="svc-detail-price">
-              Valor de referencia: <strong>{formatClp(service.price)}</strong>
+          {service.priceOptions.length > 0 ? (
+            <div className="service-detail-options">
+              <h3>Opciones y valores</h3>
+              <div className="service-options-list">
+                {service.priceOptions.map((opt) => (
+                  <div key={opt.label} className="service-option-box">
+                    <span>{opt.label}</span>
+                    <strong>{formatClp(opt.price)}</strong>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : (
+            service.price != null && (
+              <div className="svc-detail-price">
+                Valor de referencia: <strong>{formatClp(service.price)}</strong>
+              </div>
+            )
+          )}
+
+          {service.highlights.length > 0 && (
+            <div className="service-detail-highlights">
+              <h3>Beneficios e indicaciones incluidas</h3>
+              <ul>
+                {service.highlights.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
             </div>
           )}
 
@@ -206,7 +299,7 @@ export default async function ServicioDetallePage({
 
           <div className="treatments-grid svc-related-grid">
             {related.map((item) => {
-              const itemImage = getServiceImage(item.slug);
+              const itemImage = getServiceImage(item.slug, item.imageUrl);
               return (
                 <article
                   key={item.id}

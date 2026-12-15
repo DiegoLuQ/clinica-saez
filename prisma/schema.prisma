@@ -23,6 +23,11 @@ model Service {
   icon              String   @default("✦") @db.VarChar(16)
   description       String   @db.Text
   price             Int?
+  priceOptions      Json?
+  highlights        Json?
+  imageUrl          String?  @db.VarChar(500)
+  seoTitle          String?  @db.VarChar(180)
+  metaDescription   String?  @db.VarChar(320)
   isStandardConsult Boolean  @default(false)
   active            Boolean  @default(true)
   sortOrder         Int      @default(0)

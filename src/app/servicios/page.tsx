@@ -9,11 +9,69 @@ import { getPublicServices, getServiceImage } from "@/lib/public-data";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "Tratamientos Dermatológicos y Medicina Estética en Iquique | Clínica Sáez",
-  description:
-    "Catálogo de dermatología clínica y medicina estética en Iquique: consulta dermatológica estándar, manchas, acné, lunares, alopecia, Botox, ácido hialurónico, Hollywood Peeling y ozonoterapia.",
+const CATEGORY_SEO: Record<
+  string,
+  { title: string; description: string }
+> = {
+  clinica: {
+    title:
+      "Dermatología Clínica en Iquique | Acné, Manchas, Lunares y Alopecia · Clínica Sáez",
+    description:
+      "Consulta dermatológica estándar, diagnóstico de lunares, tratamiento de acné, manchas, alergias y caída del cabello con el Dr. Cristian Sáez en Iquique.",
+  },
+  estetica: {
+    title:
+      "Estética Facial en Iquique | Armonización, Bioestimuladores y Botox · Clínica Sáez",
+    description:
+      "Medicina estética facial médica en Iquique: armonización facial, ADN de salmón, toxina botulínica, ácido hialurónico y Hollywood Peeling en Clínica Sáez.",
+  },
+  corporal: {
+    title:
+      "Estética Corporal y Ozonoterapia en Iquique | Clínica Sáez",
+    description:
+      "Tratamientos médicos corporales y ozonoterapia integrativa en Iquique para contorno, revitalización y bienestar celular en Edificio Galeno.",
+  },
+  procedimientos: {
+    title:
+      "Procedimientos Dermatológicos Menores en Iquique | Clínica Sáez",
+    description:
+      "Resección ambulatoria de verrugas, acrocordones y lesiones benignas con técnica estética segura por el Dr. Cristian Sáez en Iquique.",
+  },
 };
+
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: Promise<{ categoria?: string }>;
+}): Promise<Metadata> {
+  const { categoria } = await searchParams;
+  const cat = categoria && CATEGORY_SEO[categoria] ? categoria : null;
+  const seo = cat ? CATEGORY_SEO[cat] : null;
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://clinicasaez.cl";
+  const canonical = cat
+    ? `${siteUrl}/servicios?categoria=${cat}`
+    : `${siteUrl}/servicios`;
+
+  const title =
+    seo?.title ??
+    "Tratamientos Dermatológicos y Medicina Estética en Iquique | Clínica Sáez";
+  const description =
+    seo?.description ??
+    "Catálogo completo de dermatología clínica y medicina estética en Iquique: consulta dermatológica, armonización facial, bioestimuladores, Botox, ácido hialurónico y láser.";
+
+  return {
+    title,
+    description,
+    alternates: { canonical },
+    openGraph: {
+      title,
+      description,
+      url: canonical,
+      type: "website",
+      locale: "es_CL",
+    },
+  };
+}
 
 export default async function ServiciosPage({
   searchParams,
@@ -26,11 +84,33 @@ export default async function ServiciosPage({
   ]);
   const servicesWithImages = services.map((s) => ({
     ...s,
-    imageUrl: getServiceImage(s.slug),
+    imageUrl: s.imageUrl || getServiceImage(s.slug),
   }));
+
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://clinicasaez.cl";
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    name: "Servicios y Tratamientos · Clínica Sáez Iquique",
+    url: `${siteUrl}/servicios`,
+    mainEntity: {
+      "@type": "ItemList",
+      numberOfItems: servicesWithImages.length,
+      itemListElement: servicesWithImages.map((s, idx) => ({
+        "@type": "ListItem",
+        position: idx + 1,
+        url: `${siteUrl}/servicios/${s.slug}`,
+        name: s.name,
+      })),
+    },
+  };
 
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
       <Navbar />
       <ScrollEffects />
 
