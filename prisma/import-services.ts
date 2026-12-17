@@ -5,7 +5,30 @@ import { serviceBaseSchema } from "../src/lib/service-validation";
 
 const prisma = new PrismaClient();
 
+const FLYER_CATEGORIES = [
+  { slug: "ozonoterapia", name: "Ozonoterapia", sortOrder: 5 },
+  { slug: "sueroterapia", name: "Sueroterapia", sortOrder: 6 },
+  {
+    slug: "post-operatorio-corporales",
+    name: "Post Operatorio & Corporales",
+    sortOrder: 7,
+  },
+  {
+    slug: "procedimientos-faciales",
+    name: "Procedimientos Faciales",
+    sortOrder: 8,
+  },
+];
+
 async function main() {
+  for (const cat of FLYER_CATEGORIES) {
+    await prisma.serviceCategory.upsert({
+      where: { slug: cat.slug },
+      update: { name: cat.name, sortOrder: cat.sortOrder, active: true },
+      create: { ...cat, active: true },
+    });
+  }
+
   const filePath = path.join(process.cwd(), "prisma", "services-data.json");
   const raw = fs.readFileSync(filePath, "utf8");
   const items = JSON.parse(raw) as Array<Record<string, unknown>>;
@@ -67,7 +90,9 @@ async function main() {
     imported += 1;
   }
 
-  console.log(`✔ ${imported} servicios importados/actualizados correctamente.`);
+  console.log(
+    `✔ ${FLYER_CATEGORIES.length} categorías y ${imported} servicios importados/actualizados correctamente.`
+  );
 }
 
 main()

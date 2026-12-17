@@ -1,8 +1,407 @@
 [
   {
+    "name": "Ozonoterapia Dolor Muscular y Articular (12 sesiones)",
+    "slug": "ozonoterapia-dolor-muscular-articular",
+    "category": "ozonoterapia",
+    "icon": "◎",
+    "description": "Programa de 12 sesiones para aliviar el dolor muscular y articular en casos de artrosis, artritis, tendones, manguito rotador, ligamentos, bursitis, túnel carpiano y epicondilitis.",
+    "price": 430000,
+    "priceOptions": [
+      { "label": "12 sesiones", "price": 430000 }
+    ],
+    "highlights": [
+      "Ozono articular y ozono articular + rectal",
+      "Incluye PRP y control nutricional",
+      "Ayuda al tejido débil a regenerarse y repararse más rápido",
+      "Efecto analgésico y antiinflamatorio que mejora la movilidad"
+    ],
+    "imageUrl": null,
+    "seoTitle": "Ozonoterapia para Dolor Muscular y Articular en Iquique | Clínica Sáez",
+    "metaDescription": "Tratamiento de ozonoterapia articular y PRP (12 sesiones) en Iquique para artrosis, artritis, tendinitis y lesiones deportivas en Clínica Sáez.",
+    "active": true,
+    "sortOrder": 12
+  },
+  {
+    "name": "Ozono Articular + PRP y Control Nutricional (10 sesiones)",
+    "slug": "ozono-articular-prp",
+    "category": "ozonoterapia",
+    "icon": "◎",
+    "description": "Infiltraciones directas de ozono articular potenciadas con Plasma Rico en Plaquetas (PRP) y control nutricional para tratar múltiples enfermedades y lesiones deportivas.",
+    "price": 410000,
+    "priceOptions": [
+      { "label": "10 sesiones", "price": 410000 }
+    ],
+    "highlights": [
+      "Acción analgésica y antiinflamatoria directa en la articulación",
+      "Plasma Rico en Plaquetas (PRP) activado y potenciado con ozono",
+      "Indicado para lesiones deportivas y dolor articular",
+      "Incluye control nutricional"
+    ],
+    "imageUrl": null,
+    "seoTitle": "Ozono Articular + PRP en Iquique (10 sesiones) | Clínica Sáez",
+    "metaDescription": "Infiltración de ozono articular más Plasma Rico en Plaquetas (PRP) y control nutricional en Iquique para lesiones deportivas y dolor articular.",
+    "active": true,
+    "sortOrder": 13
+  },
+  {
+    "name": "Ozonoterapia Integral + Vitamina C",
+    "slug": "ozonoterapia-integral-vitamina-c",
+    "category": "ozonoterapia",
+    "icon": "◎",
+    "description": "Protocolo combinando ozonoterapia rectal, articular y sesiones de Vitamina C endovenosa para abordar múltiples patologías inflamatorias, infecciosas e inmunológicas.",
+    "price": 410000,
+    "priceOptions": [
+      { "label": "Plan integral (17 sesiones)", "price": 410000 }
+    ],
+    "highlights": [
+      "2 sesiones de Vitamina C",
+      "10 sesiones de ozono rectal",
+      "5 sesiones de ozono articular",
+      "Efecto antiinflamatorio, antioxidante e inmunomodulador que regenera y oxigena"
+    ],
+    "imageUrl": null,
+    "seoTitle": "Ozonoterapia Integral + Vitamina C en Iquique | Clínica Sáez",
+    "metaDescription": "Plan de ozonoterapia rectal y articular combinado con Vitamina C en Iquique. Propiedades antiinflamatorias, antioxidantes e inmunomoduladoras.",
+    "active": true,
+    "sortOrder": 14
+  },
+  {
+    "name": "Ozonoterapia para Fibrosis Pulmonar",
+    "slug": "ozonoterapia-fibrosis-pulmonar",
+    "category": "ozonoterapia",
+    "icon": "◎",
+    "description": "Protocolo de apoyo con ozono médico y Vitamina C cuyas propiedades antioxidantes y antiinflamatorias ayudan a reducir la inflamación y mejorar la función pulmonar.",
+    "price": 410000,
+    "priceOptions": [
+      { "label": "Plan 12 sesiones", "price": 410000 }
+    ],
+    "highlights": [
+      "10 sesiones de ozono rectal",
+      "2 sesiones de vitamina C",
+      "Propiedades antioxidantes y antiinflamatorias",
+      "Ayuda a reducir la inflamación y mejorar la función pulmonar"
+    ],
+    "imageUrl": null,
+    "seoTitle": "Ozonoterapia de Apoyo en Fibrosis Pulmonar en Iquique | Clínica Sáez",
+    "metaDescription": "Tratamiento complementario con ozonoterapia y Vitamina C en Iquique para reducir inflamación y apoyar la función pulmonar en Clínica Sáez.",
+    "active": true,
+    "sortOrder": 15
+  },
+  {
+    "name": "Sueroterapia Depresión y Ansiedad",
+    "slug": "sueroterapia-depresion-ansiedad",
+    "category": "sueroterapia",
+    "icon": "💧",
+    "description": "Sueroterapia endovenosa formulada con 5-HTP, Vitamina C y Complejo B para regular el sistema nervioso, favorecer el descanso y disminuir la fatiga física y mental.",
+    "price": 120000,
+    "priceOptions": [
+      { "label": "1 sesión", "price": 120000 }
+    ],
+    "highlights": [
+      "Fórmula con 5-HTP, Vitamina C y Complejo B",
+      "Regulación del sistema nervioso",
+      "Mejora del sueño y relajación",
+      "Reduce fatiga mental y física"
+    ],
+    "imageUrl": null,
+    "seoTitle": "Sueroterapia Depresión y Ansiedad en Iquique | Clínica Sáez",
+    "metaDescription": "Sueroterapia endovenosa en Iquique con 5-HTP, Vitamina C y Complejo B para regular el sistema nervioso y reducir la fatiga. Valor sesión $120.000.",
+    "active": true,
+    "sortOrder": 16
+  },
+  {
+    "name": "Sueroterapia Energy Fitness",
+    "slug": "sueroterapia-energy-fitness",
+    "category": "sueroterapia",
+    "icon": "⚡",
+    "description": "Suero endovenoso revitalizante con aminoácidos, Vitamina C, Glutation, M Complex y HMB diseñado para potenciar el rendimiento deportivo y la recuperación muscular.",
+    "price": 150000,
+    "priceOptions": [
+      { "label": "1 sesión", "price": 150000 }
+    ],
+    "highlights": [
+      "Aminoácidos, Vitamina C, Glutation, M Complex y HMB",
+      "Aumenta tu rendimiento deportivo y energía",
+      "Ayuda a la memoria",
+      "Potente efecto antioxidante"
+    ],
+    "imageUrl": null,
+    "seoTitle": "Sueroterapia Energy Fitness en Iquique | Clínica Sáez",
+    "metaDescription": "Sueroterapia deportiva en Iquique con aminoácidos, Vitamina C, Glutation y HMB para mayor energía y rendimiento físico. Sesión $150.000.",
+    "active": true,
+    "sortOrder": 17
+  },
+  {
+    "name": "Sueroterapia Inmuniforte",
+    "slug": "sueroterapia-inmuniforte",
+    "category": "sueroterapia",
+    "icon": "🛡️",
+    "description": "Sueroterapia endovenosa con Vitamina C, Complejo B y Glutation orientada a fortalecer el sistema inmunológico, elevar la energía y proteger las células frente al estrés oxidativo.",
+    "price": 120000,
+    "priceOptions": [
+      { "label": "1 sesión", "price": 120000 }
+    ],
+    "highlights": [
+      "Vitamina C, Complejo B y Glutation",
+      "Potencia el sistema inmunológico",
+      "Aumenta la energía y ayuda a la memoria",
+      "Efecto antioxidante celular"
+    ],
+    "imageUrl": null,
+    "seoTitle": "Sueroterapia Inmuniforte en Iquique | Clínica Sáez",
+    "metaDescription": "Refuerza tus defensas en Iquique con Sueroterapia Inmuniforte (Vitamina C, Complejo B y Glutation) en Clínica Sáez. Valor sesión $120.000.",
+    "active": true,
+    "sortOrder": 18
+  },
+  {
+    "name": "Megadosis de Vitamina C (6 sesiones)",
+    "slug": "megadosis-vitamina-c",
+    "category": "sueroterapia",
+    "icon": "🍊",
+    "description": "Sueros endovenosos de alta concentración con absorción del 100% de sus propiedades para fortalecer defensas, mejorar la calidad de la piel y combatir el estrés oxidativo.",
+    "price": 360000,
+    "priceOptions": [
+      { "label": "6 sesiones (2 por semana)", "price": 360000 }
+    ],
+    "highlights": [
+      "Mejora la calidad de la piel y cicatrización",
+      "Fortalece el sistema inmunológico",
+      "Efecto anti-envejecimiento",
+      "Reduce el estrés y la fatiga"
+    ],
+    "imageUrl": null,
+    "seoTitle": "Megadosis de Vitamina C Endovenosa en Iquique (6 sesiones) | Clínica Sáez",
+    "metaDescription": "Pack de 6 sesiones de Megadosis de Vitamina C endovenosa en Iquique para inmunidad, piel luminosa y energía en Clínica Sáez.",
+    "active": true,
+    "sortOrder": 19
+  },
+  {
+    "name": "Post Operatorio Médico (5 sesiones)",
+    "slug": "post-operatorio-medico-5-sesiones",
+    "category": "post-operatorio-corporales",
+    "icon": "🩺",
+    "description": "Programa médico de recuperación post quirúrgica de 5 sesiones para evitar la fibrosis, eliminar líquidos y edemas, retirar puntos y cuidar la cicatrización.",
+    "price": 180000,
+    "priceOptions": [
+      { "label": "5 sesiones", "price": 180000 }
+    ],
+    "highlights": [
+      "Drenaje linfático manual y presoterapia",
+      "Ozonoterapia, carboxiterapia y radiofrecuencia tripolar",
+      "Extracción de puntos y seguimiento médico",
+      "Evita fibrosis y elimina líquidos y edemas"
+    ],
+    "imageUrl": null,
+    "seoTitle": "Post Operatorio Médico en Iquique (5 sesiones) | Clínica Sáez",
+    "metaDescription": "Recuperación post operatoria médica en Iquique: drenaje linfático, ozonoterapia, radiofrecuencia y seguimiento médico. Pack 5 sesiones $180.000.",
+    "active": true,
+    "sortOrder": 20
+  },
+  {
+    "name": "Criolipólisis (Reduce Grasa Localizada)",
+    "slug": "criolipolisis-grasa-localizada",
+    "category": "post-operatorio-corporales",
+    "icon": "❄️",
+    "description": "Tratamiento corporal no invasivo que congela selectivamente las células de grasa localizada para que sean eliminadas de forma natural por el organismo.",
+    "price": 120000,
+    "priceOptions": [
+      { "label": "2 zonas", "price": 120000 },
+      { "label": "4 zonas", "price": 180000 }
+    ],
+    "highlights": [
+      "Reduce medidas ayudando a adelgazar áreas tratadas",
+      "Elimina grasa localizada por vías naturales",
+      "Moldea tu cuerpo sin cirugía",
+      "Tecnología médica de enfriamiento controlado"
+    ],
+    "imageUrl": null,
+    "seoTitle": "Criolipólisis en Iquique · Reduce Grasa Localizada | Clínica Sáez",
+    "metaDescription": "Criolipólisis médica en Iquique para eliminar grasa localizada sin cirugía. Promoción 2 zonas $120.000 y 4 zonas $180.000 en Clínica Sáez.",
+    "active": true,
+    "sortOrder": 21
+  },
+  {
+    "name": "Pack Anticelulitis",
+    "slug": "pack-anticelulitis",
+    "category": "post-operatorio-corporales",
+    "icon": "✦",
+    "description": "Protocolo corporal combinado para remodelar la figura, recuperar firmeza y reducir visiblemente la celulitis y piel de naranja.",
+    "price": 300000,
+    "priceOptions": [
+      { "label": "Pack completo", "price": 300000 }
+    ],
+    "highlights": [
+      "Fórmula médica personalizada y control nutricional",
+      "3 sesiones de Endoroller",
+      "3 sesiones de radiofrecuencia + vacuum",
+      "2 sesiones de carboxiterapia"
+    ],
+    "imageUrl": null,
+    "seoTitle": "Pack Anticelulitis en Iquique · Endoroller y Carboxiterapia | Clínica Sáez",
+    "metaDescription": "Elimina la piel de naranja en Iquique con nuestro Pack Anticelulitis: Endoroller, radiofrecuencia, vacuum y carboxiterapia por $300.000.",
+    "active": true,
+    "sortOrder": 22
+  },
+  {
+    "name": "Post Operatorio Médico Completo",
+    "slug": "post-operatorio-medico-completo",
+    "category": "post-operatorio-corporales",
+    "icon": "🩺",
+    "description": "Programa integral post quirúrgico para prevenir fibrosis, drenar edemas, trabajar cicatrices y acompañar médicamente todo tu proceso de recuperación.",
+    "price": 330000,
+    "priceOptions": [
+      { "label": "Programa completo", "price": 330000 }
+    ],
+    "highlights": [
+      "Drenaje linfático manual y presoterapia",
+      "Ozonoterapia, carboxiterapia y radiofrecuencia tripolar",
+      "Extracción de puntos y evaluación médica continua",
+      "Prevención y tratamiento de fibrosis post quirúrgica"
+    ],
+    "imageUrl": null,
+    "seoTitle": "Post Operatorio Médico Completo en Iquique | Clínica Sáez",
+    "metaDescription": "Programa médico completo de post operatorio en Iquique para evitar fibrosis, drenar líquidos y cuidar cicatrices en Clínica Sáez.",
+    "active": true,
+    "sortOrder": 23
+  },
+  {
+    "name": "Reductivo Médico",
+    "slug": "reductivo-medico",
+    "category": "post-operatorio-corporales",
+    "icon": "✧",
+    "description": "Plan médico corporal que integra criolipólisis, quemadores de grasa, radiofrecuencia + vacuum y medición de composición corporal InBody370 con control médico.",
+    "price": 370000,
+    "priceOptions": [
+      { "label": "Plan completo", "price": 370000 }
+    ],
+    "highlights": [
+      "2 sesiones de criolipólisis",
+      "2 ampollas quemadores de grasa",
+      "4 sesiones de radiofrecuencia + vacuum",
+      "2 mediciones InBody370 y 1 control médico"
+    ],
+    "imageUrl": null,
+    "seoTitle": "Tratamiento Reductivo Médico en Iquique | Clínica Sáez",
+    "metaDescription": "Plan Reductivo Médico en Iquique con criolipólisis, radiofrecuencia, vacuum e InBody370 bajo control médico en Clínica Sáez.",
+    "active": true,
+    "sortOrder": 24
+  },
+  {
+    "name": "Regeneración y Rejuvenecimiento Vaginal (Radiofrecuencia + Emsella)",
+    "slug": "regeneracion-rejuvenecimiento-vaginal",
+    "category": "post-operatorio-corporales",
+    "icon": "🌸",
+    "description": "Tratamiento ambulatorio y no invasivo para tratar la incontinencia urinaria, fortalecer el suelo pélvico, mejorar la lubricación y regenerar tejidos íntimos.",
+    "price": 250000,
+    "priceOptions": [
+      { "label": "1 RF Vaginal + 2 Emsella", "price": 250000 }
+    ],
+    "highlights": [
+      "1 sesión de radiofrecuencia vaginal + 2 sesiones de Emsella",
+      "Trata la incontinencia urinaria y fortalece suelo pélvico",
+      "Mejora la lubricación y disminuye la flacidez",
+      "No invasivo, ambulatorio y con la ropa puesta"
+    ],
+    "imageUrl": null,
+    "seoTitle": "Rejuvenecimiento Vaginal y Emsella en Iquique | Clínica Sáez",
+    "metaDescription": "Regeneración íntima, radiofrecuencia vaginal y silla Emsella para incontinencia urinaria y suelo pélvico en Iquique en Clínica Sáez.",
+    "active": true,
+    "sortOrder": 25
+  },
+  {
+    "name": "SculpSure Láser No Invasivo (Contorno Corporal)",
+    "slug": "sculpsure-contorno-corporal",
+    "category": "post-operatorio-corporales",
+    "icon": "🔆",
+    "description": "Sistema láser no invasivo de contorno corporal para eliminar grasa de manera natural en abdomen, flancos, espalda, muslos y papada con resultados permanentes.",
+    "price": 120000,
+    "priceOptions": [
+      { "label": "Promoción 2 zonas", "price": 120000 },
+      { "label": "Promoción 4 zonas", "price": 180000 }
+    ],
+    "highlights": [
+      "Resultados visibles desde 1 sola sesión",
+      "Trata abdomen, flancos, espalda, muslos y papada",
+      "Elimina grasa de manera natural y mejora definición",
+      "Procedimiento láser no invasivo sin tiempo de reposo"
+    ],
+    "imageUrl": null,
+    "seoTitle": "SculpSure Láser Corporal en Iquique · Elimina Grasa | Clínica Sáez",
+    "metaDescription": "Láser corporal no invasivo SculpSure en Iquique para abdomen, flancos y papada. Promoción 2 zonas $120.000 y 4 zonas $180.000.",
+    "active": true,
+    "sortOrder": 26
+  },
+  {
+    "name": "Emsculpt (6 sesiones — Menos Grasa, Más Músculo)",
+    "slug": "emsculpt-tonificacion-muscular",
+    "category": "post-operatorio-corporales",
+    "icon": "💪",
+    "description": "Procedimiento no invasivo mediante contracciones supramáximas (20.000 por sesión) para desarrollar músculo, tonificar abdomen y levantar glúteos quemando grasa.",
+    "price": 250000,
+    "priceOptions": [
+      { "label": "6 sesiones", "price": 250000 }
+    ],
+    "highlights": [
+      "20.000 contracciones supramáximas por sesión",
+      "Endurece y tonifica abdomen, piernas y bíceps",
+      "Levantamiento no invasivo de glúteos",
+      "Factor secundario positivo quema grasa"
+    ],
+    "imageUrl": null,
+    "seoTitle": "Emsculpt en Iquique (6 sesiones) · Tonificación Muscular | Clínica Sáez",
+    "metaDescription": "Desarrolla músculo y quema grasa sin cirugía con Emsculpt en Iquique. Pack de 6 sesiones a $250.000 en Clínica Sáez.",
+    "active": true,
+    "sortOrder": 27
+  },
+  {
+    "name": "Lipoláser Green",
+    "slug": "lipolaser-green",
+    "category": "post-operatorio-corporales",
+    "icon": "💚",
+    "description": "Tecnología reductora no invasiva con láser verde que extrae el líquido graso de la célula sin dañarla para su eliminación natural por el sistema linfático.",
+    "price": 380000,
+    "priceOptions": [
+      { "label": "Precio lanzamiento", "price": 380000 },
+      { "label": "Precio normal", "price": 450000 }
+    ],
+    "highlights": [
+      "4 sesiones de láser slim + 2 quemadores",
+      "3 mediciones InBody (inicio, mitad y final)",
+      "1 control nutricional incluido",
+      "Lipólisis no invasiva que tonifica la piel sin efectos secundarios"
+    ],
+    "imageUrl": null,
+    "seoTitle": "Lipoláser Green en Iquique · Tecnología Reductora | Clínica Sáez",
+    "metaDescription": "Lipoláser Green no invasivo en Iquique con láser slim, InBody y control nutricional. Precio lanzamiento $380.000 en Clínica Sáez.",
+    "active": true,
+    "sortOrder": 28
+  },
+  {
+    "name": "Tonifica Glúteos (Pack Integral)",
+    "slug": "tonifica-gluteos-emsculpt",
+    "category": "post-operatorio-corporales",
+    "icon": "✨",
+    "description": "Pack integral para levantar, moldear y tonificar glúteos combinando Emsculpt, copas delfín + vacuum, Plasma Rico en Plaquetas y seguimiento médico-nutricional.",
+    "price": 470000,
+    "priceOptions": [
+      { "label": "Pack completo", "price": 470000 }
+    ],
+    "highlights": [
+      "6 sesiones de Emsculpt + 4 sesiones copas delfín + vacuum",
+      "3 sesiones de Plasma Rico en Plaquetas (PRP)",
+      "1 control médico + 1 sesión con nutricionista",
+      "Levanta, reafirma y mejora celulitis"
+    ],
+    "imageUrl": null,
+    "seoTitle": "Tonifica Glúteos sin Cirugía en Iquique · Pack Integral | Clínica Sáez",
+    "metaDescription": "Levantamiento y tonificación de glúteos sin cirugía en Iquique con Emsculpt, copas delfín y PRP en Clínica Sáez.",
+    "active": true,
+    "sortOrder": 29
+  },
+  {
     "name": "Armonización Facial — Triángulo de la Juventud",
     "slug": "armonizacion-facial-triangulo-juventud",
-    "category": "estetica",
+    "category": "procedimientos-faciales",
     "icon": "✦",
     "description": "Recupera la armonía y firmeza del rostro devolviendo volumen a pómulos y mejillas y definiendo el reborde mandibular para un resultado natural.",
     "price": 500000,
@@ -17,16 +416,16 @@
       "Boca y nariz",
       "Reborde mandibular definido"
     ],
-    "imageUrl": "/imgs/webp/serv-toxina-botulinica.webp",
+    "imageUrl": null,
     "seoTitle": "Armonización Facial en Iquique · Triángulo de la Juventud | Clínica Sáez",
-    "metaDescription": "Armonización facial en Iquique con ácido hialurónico: pómulos, mejillas y reborde mandibular desde $500.000 con el Dr. Cristian Sáez en Clínica Sáez.",
+    "metaDescription": "Armonización facial en Iquique con ácido hialurónico: pómulos, mejillas y reborde mandibular desde $500.000 con el Dr. Cristian Sáez.",
     "active": true,
-    "sortOrder": 20
+    "sortOrder": 30
   },
   {
     "name": "Tratamiento Bioestimulador ADN de Salmón (Polinucleótidos)",
     "slug": "bioestimulador-adn-salmon-polinucleotidos",
-    "category": "estetica",
+    "category": "procedimientos-faciales",
     "icon": "✧",
     "description": "Moléculas inyectables compuestas por cadenas de nucleótidos con propiedades regenerativas y reparadoras para revitalizar la piel en profundidad.",
     "price": 160000,
@@ -40,10 +439,387 @@
       "Estimula la producción de colágeno",
       "Ideal para arrugas, cicatrices y daño solar"
     ],
-    "imageUrl": "/imgs/webp/serv-hollywood-peeling.webp",
+    "imageUrl": null,
     "seoTitle": "Bioestimulador ADN de Salmón en Iquique · Polinucleótidos | Clínica Sáez",
     "metaDescription": "Tratamiento bioestimulador con ADN de salmón (polinucleótidos) en Iquique. Regeneración celular y colágeno desde $160.000 en Clínica Sáez.",
     "active": true,
-    "sortOrder": 21
+    "sortOrder": 31
+  },
+  {
+    "name": "Toxina Botulínica 6 Zonas (75 UI)",
+    "slug": "toxina-botulinica-6-zonas",
+    "category": "procedimientos-faciales",
+    "icon": "✨",
+    "description": "Rejuvenecimiento facial con Toxina Botulínica (75 UI) cubriendo frente, entrecejo, patas de gallo, nariz, código de barra, líneas marioneta y mentón.",
+    "price": 250000,
+    "priceOptions": [
+      { "label": "6 zonas (75 UI)", "price": 250000 }
+    ],
+    "highlights": [
+      "Frente, entrecejo y patas de gallo",
+      "Nariz, código de barra, líneas marioneta y mentón",
+      "Duración de 4 a 6 meses",
+      "Se aplica en cualquier época del año"
+    ],
+    "imageUrl": null,
+    "seoTitle": "Toxina Botulínica 6 Zonas (75 UI) en Iquique | Clínica Sáez",
+    "metaDescription": "Promoción Toxina Botulínica 6 zonas (75 UI) en Iquique por $250.000 con el Dr. Cristian Sáez en Edificio Galeno.",
+    "active": true,
+    "sortOrder": 32
+  },
+  {
+    "name": "Toxina Botulínica Tercio Superior (3 Zonas · 50 UI)",
+    "slug": "toxina-botulinica-tercio-superior",
+    "category": "procedimientos-faciales",
+    "icon": "✨",
+    "description": "Tratamiento con Toxina Botulínica (50 UI) enfocado en suavizar líneas de expresión del tercio superior del rostro manteniendo tu naturalidad.",
+    "price": 200000,
+    "priceOptions": [
+      { "label": "3 zonas (50 UI)", "price": 200000 }
+    ],
+    "highlights": [
+      "Frente, entrecejo y patas de gallo",
+      "Duración de 4 a 6 meses",
+      "Aplicable en cualquier época del año",
+      "Valoración médica directa"
+    ],
+    "imageUrl": null,
+    "seoTitle": "Botox Tercio Superior 3 Zonas (50 UI) en Iquique | Clínica Sáez",
+    "metaDescription": "Toxina Botulínica tercio superior (frente, entrecejo y patas de gallo) 50 UI en Iquique por $200.000 en Clínica Sáez.",
+    "active": true,
+    "sortOrder": 33
+  },
+  {
+    "name": "Tratamiento Hiperhidrosis Axilar con Toxina Botulínica (75 UI)",
+    "slug": "hiperhidrosis-axilar-toxina-botulinica",
+    "category": "procedimientos-faciales",
+    "icon": "💧",
+    "description": "Procedimiento médico con Toxina Botulínica Tipo A (75 UI) para controlar de forma segura y efectiva la sudoración excesiva en axilas.",
+    "price": 250000,
+    "priceOptions": [
+      { "label": "75 UI", "price": 250000 }
+    ],
+    "highlights": [
+      "Reduce significativamente el sudor en la zona tratada",
+      "Duración de 4 a 6 meses",
+      "Se aplica en cualquier época del año",
+      "Procedimiento ambulatorio rápido"
+    ],
+    "imageUrl": null,
+    "seoTitle": "Tratamiento Hiperhidrosis Axilar en Iquique | Clínica Sáez",
+    "metaDescription": "Controla la sudoración excesiva axilar en Iquique con Toxina Botulínica (75 UI) en Clínica Sáez. Valor $250.000.",
+    "active": true,
+    "sortOrder": 34
+  },
+  {
+    "name": "Tensado Full Face con Hilos Tensores (Double Forte 360°)",
+    "slug": "hilos-tensores-full-face",
+    "category": "procedimientos-faciales",
+    "icon": "✦",
+    "description": "Lifting y perfilado facial inmediato sin cirugía mediante hilos tensores Double Forte 360 grados aplicados por médico especialista con insumos certificados.",
+    "price": 295000,
+    "priceOptions": [
+      { "label": "4 hilos", "price": 295000 },
+      { "label": "6 hilos", "price": 440000 },
+      { "label": "10 hilos", "price": 650000 }
+    ],
+    "highlights": [
+      "Lifting inmediato y perfilado facial",
+      "Aumenta la tracción y firmeza de la piel",
+      "Devuelve juventud al rostro",
+      "Procedimiento ambulatorio no quirúrgico"
+    ],
+    "imageUrl": null,
+    "seoTitle": "Hilos Tensores Full Face en Iquique · Lifting sin Cirugía | Clínica Sáez",
+    "metaDescription": "Tensado facial con hilos tensores Double Forte 360° en Iquique. Lifting sin cirugía desde $295.000 en Clínica Sáez.",
+    "active": true,
+    "sortOrder": 35
+  },
+  {
+    "name": "Relleno y Perfilado de Labios (1 Jeringa)",
+    "slug": "relleno-perfilado-labios",
+    "category": "procedimientos-faciales",
+    "icon": "👄",
+    "description": "Perfilado, hidratación y volumen labial personalizado con técnicas Labios del Mundo (Paris, Argentina, Colombia, Brazilian, Egypt, Russian).",
+    "price": 230000,
+    "priceOptions": [
+      { "label": "1 jeringa", "price": 230000 }
+    ],
+    "highlights": [
+      "Mejor perfilado y definición labial",
+      "Zona más hidratada y revitalizada",
+      "Elimina comisuras alrededor de los labios",
+      "Técnicas Labios del Mundo adaptadas a tu rostro"
+    ],
+    "imageUrl": null,
+    "seoTitle": "Relleno y Perfilado de Labios con Ácido Hialurónico en Iquique | Clínica Sáez",
+    "metaDescription": "Relleno, hidratación y perfilado de labios en Iquique con ácido hialurónico (1 jeringa $230.000) en Clínica Sáez.",
+    "active": true,
+    "sortOrder": 36
+  },
+  {
+    "name": "Corrección de Mentón con Ácido Hialurónico + Botox",
+    "slug": "correccion-menton-acido-hialuronico-botox",
+    "category": "procedimientos-faciales",
+    "icon": "✦",
+    "description": "Mejora tu perfil sin cirugía combinando 1 jeringa de ácido hialurónico reabsorbible y 20 UI de toxina botulínica para proyectar y armonizar el mentón.",
+    "price": 250000,
+    "priceOptions": [
+      { "label": "1 jeringa A.H. + 20 UI Toxina", "price": 250000 }
+    ],
+    "highlights": [
+      "Eleva y corrige el mentón retraído",
+      "Mejora la armonía facial y la tensión",
+      "Procedimiento rápido, indoloro y sin cirugía",
+      "Remodela contornos con ácido hialurónico"
+    ],
+    "imageUrl": null,
+    "seoTitle": "Corrección de Mentón sin Cirugía en Iquique | Clínica Sáez",
+    "metaDescription": "Perfilado y corrección de mentón en Iquique con ácido hialurónico + Botox ($250.000) sin cirugía en Clínica Sáez.",
+    "active": true,
+    "sortOrder": 37
+  },
+  {
+    "name": "Novuma Relleno Facial Estimulador de Colágeno (1 Jeringa)",
+    "slug": "novuma-relleno-facial",
+    "category": "procedimientos-faciales",
+    "icon": "✧",
+    "description": "Relleno dérmico bioestimulador de colágeno Novuma (1 jeringa) para restaurar volumen, lograr efecto lifting y reforzar la estructura facial.",
+    "price": 450000,
+    "priceOptions": [
+      { "label": "1 jeringa", "price": 450000 }
+    ],
+    "highlights": [
+      "Relleno y volumen facial",
+      "Lifting y contouring",
+      "Refuerzo estructural y estímulo de colágeno",
+      "Resultados firmes y naturales"
+    ],
+    "imageUrl": null,
+    "seoTitle": "Novuma Relleno Facial Bioestimulador en Iquique | Clínica Sáez",
+    "metaDescription": "Novuma relleno facial estimulador de colágeno en Iquique (1 jeringa $450.000) para volumen y lifting en Clínica Sáez.",
+    "active": true,
+    "sortOrder": 38
+  },
+  {
+    "name": "OxyGeneo 3 en 1 Super Facial",
+    "slug": "oxygeneo-super-facial",
+    "category": "procedimientos-faciales",
+    "icon": "🫧",
+    "description": "Facial médico 3 en 1 que aclara, repara y tensa la piel mediante exfoliación suave, infusión de nutrientes y oxigenación celular profunda.",
+    "price": 60000,
+    "priceOptions": [
+      { "label": "1 sesión", "price": 60000 }
+    ],
+    "highlights": [
+      "Nutrición y oxigenación profunda de la piel",
+      "Brillo inmediato y aspecto radiante",
+      "Mayor producción de colágeno",
+      "Aclara, repara y tensa en 1 sesión"
+    ],
+    "imageUrl": null,
+    "seoTitle": "OxyGeneo 3 en 1 Super Facial en Iquique | Clínica Sáez",
+    "metaDescription": "Renueva tu piel con OxyGeneo 3 en 1 Super Facial en Iquique: oxigenación, brillo y colágeno por $60.000 la sesión en Clínica Sáez.",
+    "active": true,
+    "sortOrder": 39
+  },
+  {
+    "name": "Biorevitalización Oxygen Glow (Pink Glow + OxyGeneo)",
+    "slug": "biorevitalizacion-oxygen-glow",
+    "category": "procedimientos-faciales",
+    "icon": "🌸",
+    "description": "Protocolo combinado de exfoliación y oxigenación OxyGeneo junto a cóctel de vitaminas Pink Glow para hidratar en profundidad y atenuar arrugas.",
+    "price": 100000,
+    "priceOptions": [
+      { "label": "1 sesión combinada", "price": 100000 }
+    ],
+    "highlights": [
+      "Cóctel de vitaminas Pink Glow (Mesoheal)",
+      "Exfoliación y oxigenación OxyGeneo",
+      "Más hidratación y luminosidad",
+      "Atenúa líneas finas y arrugas"
+    ],
+    "imageUrl": null,
+    "seoTitle": "Biorevitalización Oxygen Glow (Pink Glow) en Iquique | Clínica Sáez",
+    "metaDescription": "Biorevitalización Oxygen Glow en Iquique combinando Pink Glow y OxyGeneo para hidratación profunda y efecto glow por $100.000.",
+    "active": true,
+    "sortOrder": 40
+  },
+  {
+    "name": "Peeling Jessner",
+    "slug": "peeling-jessner",
+    "category": "procedimientos-faciales",
+    "icon": "✨",
+    "description": "Peeling químico superficial de amplio espectro que renueva las capas superficiales de la piel para tratar manchas, tono irregular y envejecimiento.",
+    "price": 70000,
+    "priceOptions": [
+      { "label": "Por sesión", "price": 70000 }
+    ],
+    "highlights": [
+      "Unifica el tono y suaviza líneas de expresión",
+      "Reduce manchas oscuras y cicatrices de acné",
+      "Equilibra la grasa cutánea e hidrata",
+      "Peeling superficial de amplio espectro"
+    ],
+    "imageUrl": null,
+    "seoTitle": "Peeling Jessner en Iquique · Manchas y Acné | Clínica Sáez",
+    "metaDescription": "Peeling Jessner médico en Iquique para manchas oscuras, cicatrices de acné y tono irregular. Valor sesión $70.000 en Clínica Sáez.",
+    "active": true,
+    "sortOrder": 41
+  },
+  {
+    "name": "Peeling TCA",
+    "slug": "peeling-tca",
+    "category": "procedimientos-faciales",
+    "icon": "✨",
+    "description": "Peeling médico utilizado para tratar envejecimiento cutáneo moderado a severo, lesiones pigmentarias y cicatrices superficiales de acné.",
+    "price": 70000,
+    "priceOptions": [
+      { "label": "Por sesión", "price": 70000 }
+    ],
+    "highlights": [
+      "Piel más luminosa y mejor textura",
+      "Reducción de arrugas y líneas finas",
+      "Mejora cicatrices superficiales de acné",
+      "Estimula la producción de colágeno"
+    ],
+    "imageUrl": null,
+    "seoTitle": "Peeling TCA Médico en Iquique | Clínica Sáez",
+    "metaDescription": "Peeling TCA en Iquique para lesiones pigmentarias, envejecimiento cutáneo y cicatrices de acné por $70.000 la sesión en Clínica Sáez.",
+    "active": true,
+    "sortOrder": 42
+  },
+  {
+    "name": "Corrección Región Malar con Ácido Hialurónico (1 Jeringa)",
+    "slug": "correccion-region-malar-ojeras",
+    "category": "procedimientos-faciales",
+    "icon": "👁️",
+    "description": "Microinyecciones de ácido hialurónico reabsorbible en la región malar y surco de ojeras para devolver soporte y eliminar el aspecto de mirada cansada.",
+    "price": 230000,
+    "priceOptions": [
+      { "label": "1 jeringa", "price": 230000 }
+    ],
+    "highlights": [
+      "Rejuvenece la mirada de forma natural",
+      "Elimina el aspecto de mirada cansada",
+      "Rellena la zona hundida bajo los ojos",
+      "Rejuvenece y mejora la armonía del rostro"
+    ],
+    "imageUrl": null,
+    "seoTitle": "Corrección Región Malar y Ojeras en Iquique | Clínica Sáez",
+    "metaDescription": "Elimina el aspecto de mirada cansada con ácido hialurónico en región malar en Iquique (1 jeringa $230.000) en Clínica Sáez.",
+    "active": true,
+    "sortOrder": 43
+  },
+  {
+    "name": "RinoLips (Rinomodelación + Relleno de Labios)",
+    "slug": "rinolips-rinomodelacion-labios",
+    "category": "procedimientos-faciales",
+    "icon": "✦",
+    "description": "Combo armónico que perfecciona tu perfil facial combinando rinomodelación sin cirugía y relleno hidratante de labios con ácido hialurónico.",
+    "price": 350000,
+    "priceOptions": [
+      { "label": "Combo RinoLips", "price": 350000 }
+    ],
+    "highlights": [
+      "Rinomodelación sin cirugía",
+      "Relleno y perfilado de labios",
+      "Perfecciona el equilibrio del perfil facial",
+      "Resultados inmediatos y naturales"
+    ],
+    "imageUrl": null,
+    "seoTitle": "RinoLips en Iquique · Rinomodelación + Labios | Clínica Sáez",
+    "metaDescription": "Perfecciona tu perfil en Iquique con RinoLips (rinomodelación + relleno de labios) por $350.000 en Clínica Sáez.",
+    "active": true,
+    "sortOrder": 44
+  },
+  {
+    "name": "Rinomodelación con Ácido Hialurónico + Botox",
+    "slug": "rinomodelacion-acido-hialuronico-botox",
+    "category": "procedimientos-faciales",
+    "icon": "✦",
+    "description": "Técnica avanzada sin cirugía con 1 jeringa de ácido hialurónico + 20 UI de toxina botulínica para levantar la punta nasal, corregir el dorso y armonizar asimetrías.",
+    "price": 250000,
+    "priceOptions": [
+      { "label": "1 jeringa A.H. + 20 UI Toxina", "price": 250000 }
+    ],
+    "highlights": [
+      "Levanta y respinga la punta nasal",
+      "Perfecciona el dorso y corrige asimetrías",
+      "Técnica avanzada sin cirugía",
+      "Resultados inmediatos con ácido hialurónico"
+    ],
+    "imageUrl": null,
+    "seoTitle": "Rinomodelación sin Cirugía en Iquique · AH + Botox | Clínica Sáez",
+    "metaDescription": "Rinomodelación avanzada sin cirugía en Iquique con ácido hialurónico + Botox ($250.000) con el Dr. Cristian Sáez.",
+    "active": true,
+    "sortOrder": 45
+  },
+  {
+    "name": "Sculptra Bioestimulador de Colágeno (1 Frasco)",
+    "slug": "sculptra-bioestimulador-colageno",
+    "category": "procedimientos-faciales",
+    "icon": "✧",
+    "description": "Bioestimulador de colágeno para rostro y cuerpo que combate la flacidez, mejora la textura cutánea y permite levantamiento progresivo de glúteos.",
+    "price": 500000,
+    "priceOptions": [
+      { "label": "1 frasco", "price": 500000 }
+    ],
+    "highlights": [
+      "Mejora flacidez y textura corporal y facial",
+      "Estímulo natural y progresivo de colágeno",
+      "Apto para rostro, cuerpo y levantamiento de glúteos",
+      "Resultados duraderos"
+    ],
+    "imageUrl": null,
+    "seoTitle": "Sculptra Bioestimulador de Colágeno en Iquique | Clínica Sáez",
+    "metaDescription": "Sculptra en Iquique (1 frasco $500.000) para estimular colágeno natural en rostro, cuerpo y glúteos en Clínica Sáez.",
+    "active": true,
+    "sortOrder": 46
+  },
+  {
+    "name": "Skinboosters (Ácido Hialurónico + Vitaminas)",
+    "slug": "skinboosters-acido-hialuronico-vitaminas",
+    "category": "procedimientos-faciales",
+    "icon": "💧",
+    "description": "Hidratación profunda desde el interior que repone el ácido hialurónico perdido y restaura el hidrobalance, la elasticidad y la luminosidad de la piel.",
+    "price": 140000,
+    "priceOptions": [
+      { "label": "1 sesión", "price": 140000 }
+    ],
+    "highlights": [
+      "Apto para todo tipo de piel en mujeres y hombres",
+      "Arruguitas finas, zona de ojos, boca, manos, cuello y escote",
+      "Cicatrices de acné y piel dañada por el sol",
+      "Mejora elasticidad y aspecto fresco"
+    ],
+    "imageUrl": null,
+    "seoTitle": "Skinboosters en Iquique · Ácido Hialurónico + Vitaminas | Clínica Sáez",
+    "metaDescription": "Hidrata y rejuvenece tu piel con Skinboosters en Iquique (ácido hialurónico + vitaminas) por $140.000 en Clínica Sáez.",
+    "active": true,
+    "sortOrder": 47
+  },
+  {
+    "name": "Radiofrecuencia Fraccionada Facial / Corporal",
+    "slug": "radiofrecuencia-fraccionada-facial-corporal",
+    "category": "procedimientos-faciales",
+    "icon": "⚡",
+    "description": "Tratamiento con microagujas y calor de radiofrecuencia que penetra hasta 7 mm para regenerar la piel desde adentro, reafirmar tejidos y reducir papada o celulitis.",
+    "price": 200000,
+    "priceOptions": [
+      { "label": "Promoción Rostro", "price": 200000 },
+      { "label": "Promoción Rostro y Cuello", "price": 300000 }
+    ],
+    "highlights": [
+      "Reafirma y tensa la piel (penetración hasta 7 mm)",
+      "Atenúa poros dilatados y mejora tono y textura",
+      "Reduce la papada bajo el mentón",
+      "Eficaz en rostro, cuello y celulitis corporal"
+    ],
+    "imageUrl": null,
+    "seoTitle": "Radiofrecuencia Fraccionada en Iquique · Rostro y Cuello | Clínica Sáez",
+    "metaDescription": "Radiofrecuencia fraccionada facial y corporal en Iquique: reafirma, atenúa poros y reduce papada desde $200.000 en Clínica Sáez.",
+    "active": true,
+    "sortOrder": 48
   }
 ]
