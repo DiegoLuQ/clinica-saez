@@ -209,6 +209,8 @@ export default function AdminDashboard({
   const [uploadingSpecImg, setUploadingSpecImg] = useState(false);
 
   // Registros filters & pagination
+  const [svcSearch, setSvcSearch] = useState("");
+  const [svcFilterCat, setSvcFilterCat] = useState("todos");
   const [regSearch, setRegSearch] = useState("");
   const [regStatus, setRegStatus] = useState<"todos" | "pendiente" | "confirmada" | "cancelada">("todos");
   const [regDate, setRegDate] = useState("");
@@ -270,6 +272,19 @@ export default function AdminDashboard({
       // ignore
     }
   }, []);
+
+  const filteredAdminServices = useMemo(() => {
+    const q = svcSearch.trim().toLowerCase();
+    return services.filter((s) => {
+      if (svcFilterCat !== "todos" && s.category !== svcFilterCat) return false;
+      if (!q) return true;
+      return (
+        s.name.toLowerCase().includes(q) ||
+        s.category.toLowerCase().includes(q) ||
+        (s.specialist?.name || "").toLowerCase().includes(q)
+      );
+    });
+  }, [services, svcSearch, svcFilterCat]);
 
   const filteredSubmissions = useMemo(() => {
     const q = regSearch.trim().toLowerCase();
@@ -1648,74 +1663,62 @@ export default function AdminDashboard({
                   </button>
                 </div>
               </div>
-              <div style={{ display: "grid", gap: "0.85rem", marginTop: "1rem" }}>
-                {services.map((s) => (
-                  <div
-                    key={s.id}
-                    style={{
-                      display: "flex",
-                      justifyContent: "space-between",
-                      alignItems: "center",
-                      flexWrap: "wrap",
-                      gap: "1rem",
-                      padding: "0.9rem",
-                      borderRadius: "12px",
-                      border: "1px solid rgba(56,71,53,0.16)",
-                      background: "#fff",
-                    }}
-                  >
-                    <div style={{ maxWidth: "460px" }}>
-                      <strong>
-                        {s.icon} {s.name}
-                      </strong>{" "}
-                      {s.isStandardConsult && (
-                        <span
-                          style={{
-                            fontSize: "0.75rem",
-                            background: "#c8a870",
-                            padding: "2px 8px",
-                            borderRadius: "99px",
-                            marginRight: "0.35rem",
-                          }}
-                        >
-                          Consulta estándar
-                        </span>
-                      )}
-                      {!s.hasImage && !s.imageUrl && (
-                        <span
-                          style={{
-                            fontSize: "0.72rem",
-                            fontWeight: 600,
-                            background: "#fde8e8",
-                            color: "#9b1c1c",
-                            border: "1px solid #f8b4b4",
-                            padding: "2px 8px",
-                            borderRadius: "99px",
-                          }}
-                        >
-                          Falta imagen
-                        </span>
-                      )}
-                      <div style={{ fontSize: "0.82rem", color: "#5b6659" }}>
-                        Categoría: {s.category} · {s.active ? "Visible" : "Oculto"} ·{" "}
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+                  gap: "0.75rem",
+                  marginTop: "1rem",
+                }}
+              >
+                <input
+                  type="search"
+                  placeholder="Buscar servicio o especialista..."
+                  value={svcSearch}
+                  onChange={(e) => setSvcSearch(e.target.value)}
+                  style={{ padding: "0.5rem 0.75rem" }}
+                />
+                <select
+                  value={svcFilterCat}
+                  onChange={(e) => setSvcFilterCat(e.target.value)}
+                  style={{ padding: "0.5rem 0.75rem" }}
+                >
+                  <option value="todos">Todas las categorías ({services.length})</option>
+                  {categories.map((c) => (
+                    <option key={c.id} value={c.slug}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div style={{ display: "grid", gap: "0.65rem", marginTop: "1rem" }}>
+                {filteredAdminServices.map((s) => (
+                  <div key={s.id} className="admin-service-row">
+                    <div className="admin-service-info">
+                      <div className="admin-service-title-line">
+                        <strong>
+                          {s.icon} {s.name}
+                        </strong>
+                        {s.isStandardConsult && (
+                          <span className="admin-badge-gold">Consulta estándar</span>
+                        )}
+                        {!s.hasImage && !s.imageUrl && (
+                          <span className="admin-badge-warn">Falta imagen</span>
+                        )}
+                      </div>
+                      <div className="admin-service-meta">
+                        #{s.id} · {s.category} · {s.active ? "Visible" : "Oculto"} ·{" "}
                         {s.showPrice === false ? "Precio oculto" : "Precio visible"}
-                        {s.specialist ? ` · Esp: ${s.specialist.name}` : ""}
-                        {s.imageUrl ? " · Con imagen" : ""}
+                        {s.specialist ? ` · ${s.specialist.name}` : ""}
                       </div>
                     </div>
-                    <div
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: "0.5rem",
-                        flexWrap: "wrap",
-                      }}
-                    >
+                    <div className="admin-service-actions">
                       <input
                         type="number"
                         defaultValue={s.price ?? ""}
                         placeholder="Precio CLP"
-                        style={{ width: "120px", padding: "0.45rem 0.65rem" }}
+                        className="admin-price-input"
                         onBlur={(e) => handleUpdateServicePrice(s, e.target.value)}
                       />
                       <button
