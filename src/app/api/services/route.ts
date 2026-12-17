@@ -35,6 +35,9 @@ export async function GET(req: Request) {
     const services = await prisma.service.findMany({
       where: includeAll ? undefined : { active: true },
       orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
+      include: {
+        specialist: { select: { id: true, name: true, specialty: true } },
+      },
     });
 
     const enriched = services.map((s) => ({
@@ -101,6 +104,7 @@ export async function POST(req: Request) {
         seoTitle: data.seoTitle ?? null,
         metaDescription: data.metaDescription ?? null,
         procedureDetails: data.procedureDetails ?? Prisma.DbNull,
+        specialistId: data.specialistId ?? null,
         isStandardConsult: data.isStandardConsult ?? false,
         isFeatured: data.isFeatured ?? false,
         showPrice: data.showPrice ?? true,

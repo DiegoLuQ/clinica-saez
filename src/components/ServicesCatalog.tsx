@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import type { PriceOption, PublicCategory } from "@/lib/public-data";
 
@@ -89,12 +89,17 @@ export default function ServicesCatalog({
   const validInitial =
     initialCategory &&
     (initialCategory === "todos" ||
-      categoryList.some((c) => c.slug === initialCategory))
+      categoryList.some((c) => c.slug === initialCategory) ||
+      services.some((s) => s.category === initialCategory))
       ? initialCategory
       : null;
 
   const [selectedCategory, setSelectedCategory] = useState<string | null>(validInitial);
   const [searchQuery, setSearchQuery] = useState("");
+
+  useEffect(() => {
+    setSelectedCategory(validInitial);
+  }, [validInitial]);
 
   const categoryCounts = useMemo(() => {
     const counts: Record<string, number> = { todos: services.length };

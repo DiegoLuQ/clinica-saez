@@ -5732,3 +5732,64 @@ body.hero-revealed .hero-stagger:nth-child(5) {
     line-height: 1.65;
     color: var(--text-muted, #556153);
 }
+
+.svc-specialist-card {
+    margin-top: 2.25rem;
+    background: #ffffff;
+    border: 1px solid rgba(200, 168, 112, 0.32);
+    border-radius: 20px;
+    padding: 1.6rem 1.8rem;
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+    box-shadow: 0 10px 28px rgba(36, 48, 34, 0.04);
+}
+
+.svc-specialist-avatar {
+    width: 92px;
+    height: 92px;
+    border-radius: 50%;
+    object-fit: cover;
+    object-position: center top;
+    border: 3px solid rgba(200, 168, 112, 0.45);
+    flex-shrink: 0;
+}
+
+.svc-specialist-info {
+    flex: 1 1 260px;
+}
+
+.svc-specialist-info h3 {
+    font-family: var(--font-serif);
+    font-size: 1.5rem;
+    margin: 0.2rem 0 0.15rem;
+    color: var(--olive-deep, #243022);
+}
+
+.svc-specialist-role {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #9e7b3b;
+    margin: 0 0 0.55rem;
+}
+
+.svc-specialist-bio {
+    font-size: 0.9rem;
+    line-height: 1.6;
+    color: var(--text-muted, #556153);
+    margin: 0 0 0.85rem;
+}
+
+.svc-specialist-links {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.25rem;
+}
+
+.svc-specialist-mail {
+    font-size: 0.84rem;
+    color: var(--olive-deep, #243022);
+    text-decoration: underline;
+}

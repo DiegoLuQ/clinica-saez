@@ -26,6 +26,21 @@ model ServiceCategory {
   updatedAt   DateTime @updatedAt
 }
 
+model Specialist {
+  id        Int       @id @default(autoincrement())
+  name      String    @db.VarChar(150)
+  specialty String    @db.VarChar(150)
+  bio       String?   @db.Text
+  email     String?   @db.VarChar(180)
+  whatsapp  String?   @db.VarChar(40)
+  imageUrl  String?   @db.VarChar(500)
+  active    Boolean   @default(true)
+  sortOrder Int       @default(0)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  services  Service[]
+}
+
 model Service {
   id                Int      @id @default(autoincrement())
   name              String   @db.VarChar(180)
@@ -41,11 +56,13 @@ model Service {
   metaDescription   String?  @db.VarChar(320)
   procedureDetails  Json?
   isStandardConsult Boolean  @default(false)
-  isFeatured        Boolean  @default(false)
-  showPrice         Boolean  @default(true)
-  active            Boolean  @default(true)
-  sortOrder         Int      @default(0)
-  createdAt         DateTime @default(now())
+  isFeatured        Boolean     @default(false)
+  showPrice         Boolean     @default(true)
+  active            Boolean     @default(true)
+  sortOrder         Int         @default(0)
+  specialistId      Int?
+  specialist        Specialist? @relation(fields: [specialistId], references: [id], onDelete: SetNull)
+  createdAt         DateTime    @default(now())
   updatedAt         DateTime @updatedAt
 }
 

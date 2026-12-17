@@ -323,6 +323,46 @@ export default async function ServicioDetallePage({
             </article>
           </div>
 
+          {service.specialist && (
+            <div className="svc-specialist-card reveal" data-effect="fade-up">
+              {service.specialist.imageUrl && (
+                <img
+                  src={service.specialist.imageUrl}
+                  alt={service.specialist.name}
+                  className="svc-specialist-avatar"
+                />
+              )}
+              <div className="svc-specialist-info">
+                <span className="approach-step">Especialista a cargo</span>
+                <h3>{service.specialist.name}</h3>
+                <p className="svc-specialist-role">{service.specialist.specialty}</p>
+                {service.specialist.bio && (
+                  <p className="svc-specialist-bio">{service.specialist.bio}</p>
+                )}
+                <div className="svc-specialist-links">
+                  {service.specialist.whatsapp && (
+                    <a
+                      href={`https://wa.me/${service.specialist.whatsapp.replace(/\D/g, "")}?text=${encodeURIComponent(`Hola, quisiera consultar con ${service.specialist.name} por ${service.name}.`)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="btn btn-sm btn-outline"
+                    >
+                      WhatsApp especialista →
+                    </a>
+                  )}
+                  {service.specialist.email && (
+                    <a
+                      href={`mailto:${service.specialist.email}`}
+                      className="svc-specialist-mail"
+                    >
+                      {service.specialist.email}
+                    </a>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+
           {service.procedureDetails?.steps &&
             service.procedureDetails.steps.length > 0 && (
               <div className="svc-steps-block reveal" data-effect="fade-up">

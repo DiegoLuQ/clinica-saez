@@ -93,6 +93,14 @@ export async function POST(req: Request) {
             seoTitle: data.seoTitle ?? null,
             metaDescription: data.metaDescription ?? null,
             procedureDetails: data.procedureDetails ?? Prisma.DbNull,
+            ...(data.specialistId !== undefined
+              ? {
+                  specialist:
+                    data.specialistId === null
+                      ? { disconnect: true }
+                      : { connect: { id: data.specialistId } },
+                }
+              : {}),
             ...(data.isStandardConsult !== undefined
               ? { isStandardConsult: data.isStandardConsult }
               : {}),
@@ -138,6 +146,7 @@ export async function POST(req: Request) {
           seoTitle: data.seoTitle ?? null,
           metaDescription: data.metaDescription ?? null,
           procedureDetails: data.procedureDetails ?? Prisma.DbNull,
+          specialistId: data.specialistId ?? null,
           isStandardConsult: data.isStandardConsult ?? false,
           isFeatured: data.isFeatured ?? false,
           showPrice: data.showPrice ?? true,

@@ -29,7 +29,7 @@ export async function PUT(
       );
     }
 
-    const { priceOptions, highlights, procedureDetails, ...rest } = parsed.data;
+    const { priceOptions, highlights, procedureDetails, specialistId, ...rest } = parsed.data;
 
     if (rest.isFeatured) {
       const featuredCount = await prisma.service.count({
@@ -62,6 +62,14 @@ export async function PUT(
       ...(procedureDetails !== undefined
         ? {
             procedureDetails: procedureDetails ?? Prisma.DbNull,
+          }
+        : {}),
+      ...(specialistId !== undefined
+        ? {
+            specialist:
+              specialistId === null
+                ? { disconnect: true }
+                : { connect: { id: specialistId } },
           }
         : {}),
     };

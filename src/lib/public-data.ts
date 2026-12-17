@@ -27,6 +27,16 @@ export interface ProcedureDetails {
   faqs: ProcedureFaq[];
 }
 
+export interface PublicSpecialist {
+  id: number;
+  name: string;
+  specialty: string;
+  bio: string | null;
+  email: string | null;
+  whatsapp: string | null;
+  imageUrl: string | null;
+}
+
 export interface PublicService {
   id: number;
   name: string;
@@ -41,6 +51,8 @@ export interface PublicService {
   seoTitle: string | null;
   metaDescription: string | null;
   procedureDetails: ProcedureDetails | null;
+  specialistId: number | null;
+  specialist: PublicSpecialist | null;
   isStandardConsult: boolean;
   isFeatured: boolean;
   showPrice: boolean;
@@ -257,6 +269,8 @@ const FALLBACK_SERVICES: PublicService[] = (
   seoTitle: null,
   metaDescription: null,
   procedureDetails: null,
+  specialistId: null,
+  specialist: null,
   isFeatured: index < 8,
   showPrice: true,
 }));
@@ -281,6 +295,19 @@ export async function getPublicServices(): Promise<PublicService[]> {
         seoTitle: true,
         metaDescription: true,
         procedureDetails: true,
+        specialistId: true,
+        specialist: {
+          select: {
+            id: true,
+            name: true,
+            specialty: true,
+            bio: true,
+            email: true,
+            whatsapp: true,
+            imageUrl: true,
+            active: true,
+          },
+        },
         isStandardConsult: true,
         isFeatured: true,
         showPrice: true,
@@ -301,6 +328,19 @@ export async function getPublicServices(): Promise<PublicService[]> {
       seoTitle: row.seoTitle,
       metaDescription: row.metaDescription,
       procedureDetails: parseProcedureDetails(row.procedureDetails),
+      specialistId: row.specialistId,
+      specialist:
+        row.specialist && row.specialist.active
+          ? {
+              id: row.specialist.id,
+              name: row.specialist.name,
+              specialty: row.specialist.specialty,
+              bio: row.specialist.bio,
+              email: row.specialist.email,
+              whatsapp: row.specialist.whatsapp,
+              imageUrl: row.specialist.imageUrl,
+            }
+          : null,
       isStandardConsult: row.isStandardConsult,
       isFeatured: row.isFeatured,
       showPrice: row.showPrice,
@@ -350,6 +390,34 @@ const FALLBACK_CATEGORIES: PublicCategory[] = [
     name: "Procedimientos Menores",
     description: "Procedimientos ambulatorios seguros y con enfoque estético.",
     sortOrder: 4,
+  },
+  {
+    id: 5,
+    slug: "ozonoterapia",
+    name: "Ozonoterapia",
+    description: "Terapias con ozono médico y PRP para dolor articular y regeneración.",
+    sortOrder: 5,
+  },
+  {
+    id: 6,
+    slug: "sueroterapia",
+    name: "Sueroterapia",
+    description: "Sueros endovenosos personalizados para inmunidad, energía y bienestar.",
+    sortOrder: 6,
+  },
+  {
+    id: 7,
+    slug: "post-operatorio-corporales",
+    name: "Post Operatorio & Corporales",
+    description: "Recuperación post quirúrgica médica y contorno corporal no invasivo.",
+    sortOrder: 7,
+  },
+  {
+    id: 8,
+    slug: "procedimientos-faciales",
+    name: "Procedimientos Faciales",
+    description: "Armonización facial, bioestimuladores, toxina botulínica y peelings.",
+    sortOrder: 8,
   },
 ];
 

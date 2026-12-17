@@ -17,6 +17,22 @@ export async function ensureInitialData(): Promise<void> {
       });
     }
 
+    const specCount = await prisma.specialist.count();
+    if (specCount === 0) {
+      await prisma.specialist.create({
+        data: {
+          name: "Dr. Cristian Sáez",
+          specialty: "Dermatólogo & Medicina Estética (SOCHIMCE)",
+          bio: "Médico especialista en dermatología clínica, procedimientos dermatológicos y medicina estética facial y corporal en Iquique.",
+          email: "contacto@clinicasaez.cl",
+          whatsapp: "56972401305",
+          imageUrl: "/imgs/webp/dr-cristian-saez.webp",
+          active: true,
+          sortOrder: 1,
+        },
+      });
+    }
+
     const catCount = await prisma.serviceCategory.count();
     if (catCount === 0) {
       await prisma.serviceCategory.createMany({

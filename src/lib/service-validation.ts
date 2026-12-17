@@ -49,6 +49,7 @@ export const serviceBaseSchema = z.object({
   seoTitle: optionalTrimmedString(180),
   metaDescription: optionalTrimmedString(320),
   procedureDetails: procedureDetailsSchema,
+  specialistId: z.number().int().positive().nullable().optional(),
   isStandardConsult: z.boolean().optional(),
   isFeatured: z.boolean().optional(),
   showPrice: z.boolean().optional(),

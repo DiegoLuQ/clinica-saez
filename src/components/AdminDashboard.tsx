@@ -22,6 +22,20 @@ interface ServiceItem {
   isStandardConsult: boolean;
   isFeatured?: boolean;
   showPrice?: boolean;
+  specialistId?: number | null;
+  specialist?: { id: number; name: string; specialty: string } | null;
+  active: boolean;
+  sortOrder: number;
+}
+
+interface SpecialistItem {
+  id: number;
+  name: string;
+  specialty: string;
+  bio: string | null;
+  email: string | null;
+  whatsapp: string | null;
+  imageUrl: string | null;
   active: boolean;
   sortOrder: number;
 }
@@ -96,7 +110,7 @@ export default function AdminDashboard({
 }) {
   const [user, setUser] = useState<AdminUser | null>(initialUser);
   const [tab, setTab] = useState<
-    "promociones" | "servicios" | "registros" | "agenda" | "correos" | "clave"
+    "promociones" | "servicios" | "especialistas" | "registros" | "agenda" | "correos" | "clave"
   >("promociones");
 
   // Login state
@@ -108,6 +122,7 @@ export default function AdminDashboard({
   // Data state
   const [services, setServices] = useState<ServiceItem[]>([]);
   const [categories, setCategories] = useState<CategoryItem[]>([]);
+  const [specialists, setSpecialists] = useState<SpecialistItem[]>([]);
   const [promotions, setPromotions] = useState<PromotionItem[]>([]);
   const [submissions, setSubmissions] = useState<SubmissionItem[]>([]);
   const [schedule, setSchedule] = useState<ScheduleConfigItem>({
@@ -152,6 +167,7 @@ export default function AdminDashboard({
   const [svcPrice, setSvcPrice] = useState("");
   const [svcShowPrice, setSvcShowPrice] = useState(true);
   const [svcIsFeatured, setSvcIsFeatured] = useState(false);
+  const [svcSpecialistId, setSvcSpecialistId] = useState<string>("");
   const [svcImageUrl, setSvcImageUrl] = useState("");
   const [svcMetaDesc, setSvcMetaDesc] = useState("");
   const [uploadingSvcImg, setUploadingSvcImg] = useState(false);
@@ -168,6 +184,16 @@ export default function AdminDashboard({
   const [catName, setCatName] = useState("");
   const [catDesc, setCatDesc] = useState("");
 
+  // Specialist form
+  const [editingSpecId, setEditingSpecId] = useState<number | null>(null);
+  const [specName, setSpecName] = useState("");
+  const [specSpecialty, setSpecSpecialty] = useState("");
+  const [specBio, setSpecBio] = useState("");
+  const [specEmail, setSpecEmail] = useState("");
+  const [specWhatsapp, setSpecWhatsapp] = useState("");
+  const [specImageUrl, setSpecImageUrl] = useState("");
+  const [uploadingSpecImg, setUploadingSpecImg] = useState(false);
+
   // Registros filters & pagination
   const [regSearch, setRegSearch] = useState("");
   const [regStatus, setRegStatus] = useState<"todos" | "pendiente" | "confirmada" | "cancelada">("todos");
@@ -182,9 +208,10 @@ export default function AdminDashboard({
 
   const loadAll = useCallback(async () => {
     try {
-      const [sRes, catRes, pRes, cRes, eRes, schRes] = await Promise.all([
+      const [sRes, catRes, specRes, pRes, cRes, eRes, schRes] = await Promise.all([
         fetch("/api/services?all=1"),
         fetch("/api/categories?all=1"),
+        fetch("/api/specialists?all=1"),
         fetch("/api/promotions?all=1"),
         fetch("/api/contact"),
         fetch("/api/notification-emails"),
@@ -197,6 +224,10 @@ export default function AdminDashboard({
       if (catRes.ok) {
         const d = await catRes.json();
         setCategories(d.categories || []);
+      }
+      if (specRes.ok) {
+        const d = await specRes.json();
+        setSpecialists(d.specialists || []);
       }
       if (pRes.ok) {
         const d = await pRes.json();
@@ -536,6 +567,7 @@ export default function AdminDashboard({
     setSvcPrice("");
     setSvcShowPrice(true);
     setSvcIsFeatured(false);
+    setSvcSpecialistId("");
     setSvcImageUrl("");
     setSvcMetaDesc("");
     setJsonText("");
@@ -548,6 +580,26 @@ export default function AdminDashboard({
       {
         _instrucciones:
           "Completa este JSON para crear un servicio con ficha de procedimiento completa. Deja sin 'id' para crear uno nuevo, o mantén 'id' para actualizar.",
+        _limites: {
+          name_y_slug: "2 a 180 caracteres (slug es opcional)",
+          category: "2 a 50 caracteres (slug de una categoría existente)",
+          icon: "1 a 16 caracteres",
+          description: "5 a 2000 caracteres",
+          price: "número entero >= 0 o null",
+          priceOptions: "máximo 12 opciones (label 1-80 caracteres, price entero >= 0)",
+          highlights: "máximo 20 puntos (1-240 caracteres c/u)",
+          imageUrl: "máximo 500 caracteres o null",
+          seoTitle: "máximo 180 caracteres o null",
+          metaDescription: "máximo 320 caracteres o null",
+          procedureDetails: {
+            overview: "máx. 2000 caracteres",
+            audience: "máx. 1000 caracteres",
+            duration_y_sessions: "máx. 160 caracteres c/u",
+            steps: "máximo 10 pasos (title 1-120, detail 1-500)",
+            aftercare: "máximo 12 indicaciones (1-300 caracteres c/u)",
+            faqs: "máximo 10 preguntas (question 2-240, answer 2-800)",
+          },
+        },
         _contexto: { categoria: catObj?.name || catSlug },
         name: "Nombre del Tratamiento",
         category: catSlug,
@@ -606,6 +658,7 @@ export default function AdminDashboard({
     setSvcPrice(svc.price !== null ? String(svc.price) : "");
     setSvcShowPrice(svc.showPrice !== false);
     setSvcIsFeatured(Boolean(svc.isFeatured));
+    setSvcSpecialistId(svc.specialistId ? String(svc.specialistId) : "");
     setSvcImageUrl(svc.imageUrl || "");
     setSvcMetaDesc(svc.metaDescription || "");
     setJsonError(null);
@@ -719,6 +772,7 @@ export default function AdminDashboard({
         price: parsedPrice,
         showPrice: svcShowPrice,
         isFeatured: svcIsFeatured,
+        specialistId: svcSpecialistId ? Number(svcSpecialistId) : null,
         imageUrl: svcImageUrl.trim() || null,
         metaDescription: svcMetaDesc.trim() || null,
       }),
@@ -737,6 +791,84 @@ export default function AdminDashboard({
       text: isEditing ? "Servicio actualizado." : "Servicio agregado.",
     });
     await loadAll();
+  };
+
+  const resetSpecForm = () => {
+    setEditingSpecId(null);
+    setSpecName("");
+    setSpecSpecialty("");
+    setSpecBio("");
+    setSpecEmail("");
+    setSpecWhatsapp("");
+    setSpecImageUrl("");
+  };
+
+  const handleUploadSpecImage = async (file: File) => {
+    setUploadingSpecImg(true);
+    setStatusMsg(null);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const res = await fetch("/api/upload", { method: "POST", body: fd });
+      const data = await res.json();
+      if (!res.ok) {
+        setStatusMsg({ type: "error", text: data.error || "Error al subir imagen." });
+        return;
+      }
+      setSpecImageUrl(data.url);
+      setStatusMsg({ type: "success", text: "Foto de especialista optimizada a WebP." });
+    } catch {
+      setStatusMsg({ type: "error", text: "Error al subir la imagen." });
+    } finally {
+      setUploadingSpecImg(false);
+    }
+  };
+
+  const handleSaveSpecialist = async (e: FormEvent) => {
+    e.preventDefault();
+    setStatusMsg(null);
+    const isEditing = editingSpecId !== null;
+    const url = isEditing ? `/api/specialists/${editingSpecId}` : "/api/specialists";
+    const res = await fetch(url, {
+      method: isEditing ? "PUT" : "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: specName,
+        specialty: specSpecialty,
+        bio: specBio.trim() || null,
+        email: specEmail.trim() || null,
+        whatsapp: specWhatsapp.trim() || null,
+        imageUrl: specImageUrl.trim() || null,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      setStatusMsg({ type: "error", text: data.error || "Error al guardar especialista." });
+      return;
+    }
+    resetSpecForm();
+    setStatusMsg({
+      type: "success",
+      text: isEditing ? "Especialista actualizado." : "Especialista creado.",
+    });
+    await loadAll();
+  };
+
+  const handleToggleSpecialist = async (spec: SpecialistItem) => {
+    await fetch(`/api/specialists/${spec.id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ active: !spec.active }),
+    });
+    await loadAll();
+  };
+
+  const handleDeleteSpecialist = async (spec: SpecialistItem) => {
+    const res = await fetch(`/api/specialists/${spec.id}`, { method: "DELETE" });
+    if (res.ok) {
+      setStatusMsg({ type: "success", text: `Especialista "${spec.name}" eliminado.` });
+      await loadAll();
+    }
   };
 
   const handleUpdateServicePrice = async (svc: ServiceItem, newPriceStr: string) => {
@@ -1037,6 +1169,7 @@ export default function AdminDashboard({
             [
               ["promociones", "Promociones (Home)"],
               ["servicios", "Servicios & Consulta"],
+              ["especialistas", `Especialistas (${specialists.length})`],
               ["registros", `Reservas (${submissions.length})`],
               ["agenda", "Agenda"],
               ["correos", `Correos (${notificationEmails.length})`],
@@ -1449,6 +1582,7 @@ export default function AdminDashboard({
                       <div style={{ fontSize: "0.82rem", color: "#5b6659" }}>
                         Categoría: {s.category} · {s.active ? "Visible" : "Oculto"} ·{" "}
                         {s.showPrice === false ? "Precio oculto" : "Precio visible"}
+                        {s.specialist ? ` · Esp: ${s.specialist.name}` : ""}
                         {s.imageUrl ? " · Con imagen" : ""}
                       </div>
                     </div>
@@ -1552,6 +1686,20 @@ export default function AdminDashboard({
                         <option value="procedimientos">Procedimientos Menores</option>
                       </>
                     )}
+                  </select>
+                </div>
+                <div className="form-group">
+                  <label>Especialista asignado (opcional)</label>
+                  <select
+                    value={svcSpecialistId}
+                    onChange={(e) => setSvcSpecialistId(e.target.value)}
+                  >
+                    <option value="">Sin especialista asignado</option>
+                    {specialists.map((sp) => (
+                      <option key={sp.id} value={String(sp.id)}>
+                        {sp.name} — {sp.specialty}
+                      </option>
+                    ))}
                   </select>
                 </div>
                 <div className="form-group">
@@ -2046,6 +2194,204 @@ export default function AdminDashboard({
           </section>
         )}
 
+        {tab === "especialistas" && (
+          <div style={{ display: "grid", gap: "2rem" }}>
+            <section className="contact-form-card">
+              <h3>Especialistas de la Clínica</h3>
+              <p className="form-sub">
+                Crea y administra los médicos o especialistas que se pueden asociar a cada servicio.
+              </p>
+              <div style={{ display: "grid", gap: "0.85rem", marginTop: "1rem" }}>
+                {specialists.length === 0 ? (
+                  <p>Aún no hay especialistas registrados.</p>
+                ) : (
+                  specialists.map((sp) => (
+                    <div
+                      key={sp.id}
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        flexWrap: "wrap",
+                        gap: "1rem",
+                        padding: "0.9rem",
+                        borderRadius: "12px",
+                        border: "1px solid rgba(56,71,53,0.16)",
+                        background: "#fff",
+                      }}
+                    >
+                      <div style={{ display: "flex", alignItems: "center", gap: "0.85rem", maxWidth: "520px" }}>
+                        {sp.imageUrl && (
+                          <img
+                            src={sp.imageUrl}
+                            alt={sp.name}
+                            style={{
+                              width: "54px",
+                              height: "54px",
+                              borderRadius: "50%",
+                              objectFit: "cover",
+                              objectPosition: "center top",
+                            }}
+                          />
+                        )}
+                        <div>
+                          <strong>
+                            #{sp.id} · {sp.name}
+                          </strong>
+                          <div style={{ fontSize: "0.84rem", color: "#8b6a2f", fontWeight: 600 }}>
+                            {sp.specialty}
+                          </div>
+                          <div style={{ fontSize: "0.8rem", color: "#5b6659" }}>
+                            {sp.whatsapp ? `WhatsApp: ${sp.whatsapp}` : "Sin WhatsApp"} ·{" "}
+                            {sp.email || "Sin correo"} · {sp.active ? "Activo" : "Oculto"}
+                          </div>
+                        </div>
+                      </div>
+                      <div style={{ display: "flex", gap: "0.45rem", flexWrap: "wrap" }}>
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-outline"
+                          onClick={() => {
+                            setEditingSpecId(sp.id);
+                            setSpecName(sp.name);
+                            setSpecSpecialty(sp.specialty);
+                            setSpecBio(sp.bio || "");
+                            setSpecEmail(sp.email || "");
+                            setSpecWhatsapp(sp.whatsapp || "");
+                            setSpecImageUrl(sp.imageUrl || "");
+                          }}
+                        >
+                          Editar
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-outline"
+                          onClick={() => handleToggleSpecialist(sp)}
+                        >
+                          {sp.active ? "Ocultar" : "Activar"}
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-outline"
+                          onClick={() => handleDeleteSpecialist(sp)}
+                        >
+                          Eliminar
+                        </button>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            </section>
+
+            <section className="contact-form-card" style={{ maxWidth: "680px" }}>
+              <h3>
+                {editingSpecId !== null
+                  ? `Editar especialista #${editingSpecId}`
+                  : "Agregar nuevo especialista"}
+              </h3>
+              <form onSubmit={handleSaveSpecialist}>
+                <div className="form-group">
+                  <label>Nombre completo</label>
+                  <input
+                    type="text"
+                    placeholder="Ej. Dr. Cristian Sáez"
+                    value={specName}
+                    onChange={(e) => setSpecName(e.target.value)}
+                    minLength={2}
+                    maxLength={150}
+                    required
+                  />
+                </div>
+                <div className="form-group">
+                  <label>Especialidad</label>
+                  <input
+                    type="text"
+                    placeholder="Ej. Dermatólogo & Medicina Estética"
+                    value={specSpecialty}
+                    onChange={(e) => setSpecSpecialty(e.target.value)}
+                    minLength={2}
+                    maxLength={150}
+                    required
+                  />
+                </div>
+                <div className="form-group">
+                  <label>Descripción / Reseña profesional</label>
+                  <textarea
+                    rows={3}
+                    placeholder="Breve trayectoria o enfoque clínico..."
+                    value={specBio}
+                    onChange={(e) => setSpecBio(e.target.value)}
+                    maxLength={2000}
+                  />
+                </div>
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+                    gap: "1rem",
+                  }}
+                >
+                  <div className="form-group">
+                    <label>Correo electrónico</label>
+                    <input
+                      type="email"
+                      placeholder="doctor@clinicasaez.cl"
+                      value={specEmail}
+                      onChange={(e) => setSpecEmail(e.target.value)}
+                      maxLength={180}
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>WhatsApp (con código país)</label>
+                    <input
+                      type="text"
+                      placeholder="56972401305"
+                      value={specWhatsapp}
+                      onChange={(e) => setSpecWhatsapp(e.target.value)}
+                      maxLength={40}
+                    />
+                  </div>
+                </div>
+                <div className="form-group">
+                  <label>Subir foto (se optimiza a WebP) o pegar URL</label>
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) handleUploadSpecImage(f);
+                    }}
+                  />
+                  {uploadingSpecImg && <small>Optimizando foto a WebP...</small>}
+                  <input
+                    type="text"
+                    placeholder="/imgs/webp/dr-cristian-saez.webp o https://..."
+                    value={specImageUrl}
+                    onChange={(e) => setSpecImageUrl(e.target.value)}
+                    maxLength={500}
+                    style={{ marginTop: "0.5rem" }}
+                  />
+                </div>
+                <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap" }}>
+                  <button type="submit" className="btn btn-primary">
+                    {editingSpecId !== null ? "Guardar cambios" : "Crear especialista"}
+                  </button>
+                  {editingSpecId !== null && (
+                    <button
+                      type="button"
+                      className="btn btn-outline"
+                      onClick={resetSpecForm}
+                    >
+                      Cancelar edición
+                    </button>
+                  )}
+                </div>
+              </form>
+            </section>
+          </div>
+        )}
+
         {tab === "registros" && (
           <section className="contact-form-card">
             <h3>Reservas y Solicitudes recibidas</h3>
@@ -2395,6 +2741,20 @@ export default function AdminDashboard({
                   </select>
                 </div>
                 <div className="form-group">
+                  <label>Especialista asignado</label>
+                  <select
+                    value={svcSpecialistId}
+                    onChange={(e) => setSvcSpecialistId(e.target.value)}
+                  >
+                    <option value="">Sin especialista asignado</option>
+                    {specialists.map((sp) => (
+                      <option key={sp.id} value={String(sp.id)}>
+                        {sp.name} — {sp.specialty}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="form-group">
                   <label>Precio CLP (opcional)</label>
                   <input
                     type="number"
@@ -2601,6 +2961,20 @@ export default function AdminDashboard({
                     {categories.map((c) => (
                       <option key={c.id} value={c.slug}>
                         {c.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="form-group">
+                  <label>Especialista asignado</label>
+                  <select
+                    value={svcSpecialistId}
+                    onChange={(e) => setSvcSpecialistId(e.target.value)}
+                  >
+                    <option value="">Sin especialista asignado</option>
+                    {specialists.map((sp) => (
+                      <option key={sp.id} value={String(sp.id)}>
+                        {sp.name} — {sp.specialty}
                       </option>
                     ))}
                   </select>
