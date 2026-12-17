@@ -39,6 +39,7 @@ model Service {
   seoTitle          String?  @db.VarChar(180)
   metaDescription   String?  @db.VarChar(320)
   isStandardConsult Boolean  @default(false)
+  showPrice         Boolean  @default(true)
   active            Boolean  @default(true)
   sortOrder         Int      @default(0)
   createdAt         DateTime @default(now())

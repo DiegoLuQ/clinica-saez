@@ -15,6 +15,7 @@ export interface PublicServiceItem {
   priceOptions?: PriceOption[];
   highlights?: string[];
   imageUrl?: string | null;
+  showPrice?: boolean;
 }
 
 const DEFAULT_FILTERS = [
@@ -176,9 +177,13 @@ export default function ServicesCatalog({
       ) : (
         <div className="treatments-grid reveal" data-effect="fade-up">
           {visibleServices.map((service) => {
-            const priceLabel = getPriceSummary(service);
+            const priceLabel =
+              service.showPrice === false ? null : getPriceSummary(service);
             const highlights = (service.highlights ?? []).slice(0, 3);
-            const optionsCount = (service.priceOptions ?? []).length;
+            const optionsCount =
+              service.showPrice === false
+                ? 0
+                : (service.priceOptions ?? []).length;
 
             return (
               <article

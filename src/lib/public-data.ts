@@ -21,6 +21,7 @@ export interface PublicService {
   seoTitle: string | null;
   metaDescription: string | null;
   isStandardConsult: boolean;
+  showPrice: boolean;
 }
 
 function parsePriceOptions(value: unknown): PriceOption[] {
@@ -187,6 +188,7 @@ const FALLBACK_SERVICES: PublicService[] = (
   imageUrl: SERVICE_IMAGE_BY_SLUG[item.slug] ?? null,
   seoTitle: null,
   metaDescription: null,
+  showPrice: true,
 }));
 
 export async function getPublicServices(): Promise<PublicService[]> {
@@ -209,6 +211,7 @@ export async function getPublicServices(): Promise<PublicService[]> {
         seoTitle: true,
         metaDescription: true,
         isStandardConsult: true,
+        showPrice: true,
       },
     });
     if (rows.length === 0) return FALLBACK_SERVICES;
@@ -226,6 +229,7 @@ export async function getPublicServices(): Promise<PublicService[]> {
       seoTitle: row.seoTitle,
       metaDescription: row.metaDescription,
       isStandardConsult: row.isStandardConsult,
+      showPrice: row.showPrice,
     }));
   } catch {
     return FALLBACK_SERVICES;

@@ -15,7 +15,11 @@ interface ServiceItem {
   icon: string;
   description: string;
   price: number | null;
+  imageUrl?: string | null;
+  seoTitle?: string | null;
+  metaDescription?: string | null;
   isStandardConsult: boolean;
+  showPrice?: boolean;
   active: boolean;
   sortOrder: number;
 }
@@ -137,13 +141,16 @@ export default function AdminDashboard({
   const [promoActive, setPromoActive] = useState(true);
   const [uploadingImg, setUploadingImg] = useState(false);
 
-  // New Service form
+  // New / Edit Service form
+  const [editingServiceId, setEditingServiceId] = useState<number | null>(null);
   const [svcName, setSvcName] = useState("");
   const [svcCategory, setSvcCategory] = useState("clinica");
   const [svcDesc, setSvcDesc] = useState("");
   const [svcPrice, setSvcPrice] = useState("");
+  const [svcShowPrice, setSvcShowPrice] = useState(true);
   const [svcImageUrl, setSvcImageUrl] = useState("");
   const [svcMetaDesc, setSvcMetaDesc] = useState("");
+  const [uploadingSvcImg, setUploadingSvcImg] = useState(false);
 
   // New Category form
   const [catName, setCatName] = useState("");
@@ -506,33 +513,90 @@ export default function AdminDashboard({
     await loadAll();
   };
 
+  const resetServiceForm = () => {
+    setEditingServiceId(null);
+    setSvcName("");
+    setSvcCategory("clinica");
+    setSvcDesc("");
+    setSvcPrice("");
+    setSvcShowPrice(true);
+    setSvcImageUrl("");
+    setSvcMetaDesc("");
+  };
+
+  const handleStartEditService = (svc: ServiceItem) => {
+    setEditingServiceId(svc.id);
+    setSvcName(svc.name);
+    setSvcCategory(svc.category);
+    setSvcDesc(svc.description);
+    setSvcPrice(svc.price !== null ? String(svc.price) : "");
+    setSvcShowPrice(svc.showPrice !== false);
+    setSvcImageUrl(svc.imageUrl || "");
+    setSvcMetaDesc(svc.metaDescription || "");
+    document
+      .getElementById("service-form-section")
+      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  const handleUploadServiceImage = async (file: File) => {
+    setUploadingSvcImg(true);
+    setStatusMsg(null);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const res = await fetch("/api/upload", { method: "POST", body: fd });
+      const data = await res.json();
+      if (!res.ok) {
+        setStatusMsg({ type: "error", text: data.error || "Error al subir imagen." });
+        return;
+      }
+      setSvcImageUrl(data.url);
+      const kb = data.sizeBytes ? Math.round(data.sizeBytes / 1024) : null;
+      setStatusMsg({
+        type: "success",
+        text: kb
+          ? `Imagen optimizada a WebP (${kb} KB).`
+          : "Imagen optimizada a WebP.",
+      });
+    } catch {
+      setStatusMsg({ type: "error", text: "Error al subir la imagen." });
+    } finally {
+      setUploadingSvcImg(false);
+    }
+  };
+
   const handleCreateService = async (e: FormEvent) => {
     e.preventDefault();
     setStatusMsg(null);
     const parsedPrice = svcPrice.trim() ? Number(svcPrice) : null;
-    const res = await fetch("/api/services", {
-      method: "POST",
+    const isEditing = editingServiceId !== null;
+    const url = isEditing ? `/api/services/${editingServiceId}` : "/api/services";
+    const res = await fetch(url, {
+      method: isEditing ? "PUT" : "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         name: svcName,
         category: svcCategory,
         description: svcDesc,
         price: parsedPrice,
+        showPrice: svcShowPrice,
         imageUrl: svcImageUrl.trim() || null,
         metaDescription: svcMetaDesc.trim() || null,
       }),
     });
     const data = await res.json();
     if (!res.ok) {
-      setStatusMsg({ type: "error", text: data.error || "Error al crear servicio." });
+      setStatusMsg({
+        type: "error",
+        text: data.error || (isEditing ? "Error al actualizar servicio." : "Error al crear servicio."),
+      });
       return;
     }
-    setSvcName("");
-    setSvcDesc("");
-    setSvcPrice("");
-    setSvcImageUrl("");
-    setSvcMetaDesc("");
-    setStatusMsg({ type: "success", text: "Servicio agregado." });
+    resetServiceForm();
+    setStatusMsg({
+      type: "success",
+      text: isEditing ? "Servicio actualizado." : "Servicio agregado.",
+    });
     await loadAll();
   };
 
@@ -557,6 +621,22 @@ export default function AdminDashboard({
       body: JSON.stringify({ active: !svc.active }),
     });
     await loadAll();
+  };
+
+  const handleToggleServicePrice = async (svc: ServiceItem) => {
+    const nextVal = svc.showPrice === false;
+    const res = await fetch(`/api/services/${svc.id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ showPrice: nextVal }),
+    });
+    if (res.ok) {
+      setStatusMsg({
+        type: "success",
+        text: `${svc.name}: precio ${nextVal ? "visible" : "oculto"} en la web.`,
+      });
+      await loadAll();
+    }
   };
 
   const handleCreateCategory = async (e: FormEvent) => {
@@ -1092,7 +1172,9 @@ export default function AdminDashboard({
                         </span>
                       )}
                       <div style={{ fontSize: "0.82rem", color: "#5b6659" }}>
-                        Categoría: {s.category} · {s.active ? "Visible" : "Oculto"}
+                        Categoría: {s.category} · {s.active ? "Visible" : "Oculto"} ·{" "}
+                        {s.showPrice === false ? "Precio oculto" : "Precio visible"}
+                        {s.imageUrl ? " · Con imagen" : ""}
                       </div>
                     </div>
                     <div
@@ -1107,9 +1189,23 @@ export default function AdminDashboard({
                         type="number"
                         defaultValue={s.price ?? ""}
                         placeholder="Precio CLP"
-                        style={{ width: "130px", padding: "0.45rem 0.65rem" }}
+                        style={{ width: "120px", padding: "0.45rem 0.65rem" }}
                         onBlur={(e) => handleUpdateServicePrice(s, e.target.value)}
                       />
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-outline"
+                        onClick={() => handleToggleServicePrice(s)}
+                      >
+                        {s.showPrice === false ? "Mostrar precio" : "Ocultar precio"}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-outline"
+                        onClick={() => handleStartEditService(s)}
+                      >
+                        Editar
+                      </button>
                       <button
                         type="button"
                         className="btn btn-sm btn-outline"
@@ -1123,8 +1219,12 @@ export default function AdminDashboard({
               </div>
             </section>
 
-            <section className="contact-form-card">
-              <h3>Agregar nuevo servicio</h3>
+            <section id="service-form-section" className="contact-form-card">
+              <h3>
+                {editingServiceId !== null
+                  ? "Editar servicio"
+                  : "Agregar nuevo servicio"}
+              </h3>
               <form onSubmit={handleCreateService}>
                 <div className="form-group">
                   <label style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
@@ -1187,15 +1287,40 @@ export default function AdminDashboard({
                   />
                 </div>
                 <div className="form-group">
-                  <label>URL de imagen (opcional)</label>
+                  <label>Subir imagen optimizada (se convierte a WebP)</label>
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) handleUploadServiceImage(f);
+                    }}
+                  />
+                  {uploadingSvcImg && <small>Optimizando y subiendo imagen a WebP...</small>}
                   <input
                     type="text"
                     placeholder="/imgs/webp/mi-servicio.webp o https://..."
                     value={svcImageUrl}
                     onChange={(e) => setSvcImageUrl(e.target.value)}
                     maxLength={500}
+                    style={{ marginTop: "0.5rem" }}
                   />
                 </div>
+                <label
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "0.5rem",
+                    marginBottom: "1rem",
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={svcShowPrice}
+                    onChange={(e) => setSvcShowPrice(e.target.checked)}
+                  />
+                  <span>Mostrar precio en la web pública</span>
+                </label>
                 <div className="form-group">
                   <label>Meta description SEO (opcional, máx. 320)</label>
                   <input
@@ -1206,9 +1331,20 @@ export default function AdminDashboard({
                     maxLength={320}
                   />
                 </div>
-                <button type="submit" className="btn btn-primary">
-                  Crear servicio
-                </button>
+                <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap" }}>
+                  <button type="submit" className="btn btn-primary">
+                    {editingServiceId !== null ? "Guardar cambios" : "Crear servicio"}
+                  </button>
+                  {editingServiceId !== null && (
+                    <button
+                      type="button"
+                      className="btn btn-outline"
+                      onClick={resetServiceForm}
+                    >
+                      Cancelar edición
+                    </button>
+                  )}
+                </div>
               </form>
             </section>
 

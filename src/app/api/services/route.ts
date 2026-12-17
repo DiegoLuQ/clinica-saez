@@ -83,6 +83,7 @@ export async function POST(req: Request) {
         seoTitle: data.seoTitle ?? null,
         metaDescription: data.metaDescription ?? null,
         isStandardConsult: data.isStandardConsult ?? false,
+        showPrice: data.showPrice ?? true,
         active: data.active ?? true,
         sortOrder: data.sortOrder ?? 99,
       },

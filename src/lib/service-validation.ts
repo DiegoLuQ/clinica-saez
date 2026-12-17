@@ -26,6 +26,7 @@ export const serviceBaseSchema = z.object({
   seoTitle: optionalTrimmedString(180),
   metaDescription: optionalTrimmedString(320),
   isStandardConsult: z.boolean().optional(),
+  showPrice: z.boolean().optional(),
   active: z.boolean().optional(),
   sortOrder: z.number().int().min(0).optional(),
 });

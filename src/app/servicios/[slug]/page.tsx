@@ -142,9 +142,11 @@ export default async function ServicioDetallePage({
 
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://clinicasaez.cl";
   const minOptionPrice =
-    service.priceOptions.length > 0
-      ? Math.min(...service.priceOptions.map((o) => o.price))
-      : service.price;
+    service.showPrice === false
+      ? null
+      : service.priceOptions.length > 0
+        ? Math.min(...service.priceOptions.map((o) => o.price))
+        : service.price;
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -210,25 +212,26 @@ export default async function ServicioDetallePage({
           <h1>{service.name}</h1>
           <p>{service.description}</p>
 
-          {service.priceOptions.length > 0 ? (
-            <div className="service-detail-options">
-              <h3>Opciones y valores</h3>
-              <div className="service-options-list">
-                {service.priceOptions.map((opt) => (
-                  <div key={opt.label} className="service-option-box">
-                    <span>{opt.label}</span>
-                    <strong>{formatClp(opt.price)}</strong>
-                  </div>
-                ))}
+          {service.showPrice !== false &&
+            (service.priceOptions.length > 0 ? (
+              <div className="service-detail-options">
+                <h3>Opciones y valores</h3>
+                <div className="service-options-list">
+                  {service.priceOptions.map((opt) => (
+                    <div key={opt.label} className="service-option-box">
+                      <span>{opt.label}</span>
+                      <strong>{formatClp(opt.price)}</strong>
+                    </div>
+                  ))}
+                </div>
               </div>
-            </div>
-          ) : (
-            service.price != null && (
-              <div className="svc-detail-price">
-                Valor de referencia: <strong>{formatClp(service.price)}</strong>
-              </div>
-            )
-          )}
+            ) : (
+              service.price != null && (
+                <div className="svc-detail-price">
+                  Valor de referencia: <strong>{formatClp(service.price)}</strong>
+                </div>
+              )
+            ))}
 
           {service.highlights.length > 0 && (
             <div className="service-detail-highlights">
