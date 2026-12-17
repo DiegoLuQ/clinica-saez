@@ -174,11 +174,25 @@ export default function AdminDashboard({
 
   // Edit / JSON Modal (json-copy-paste-crud)
   const [editModalOpen, setEditModalOpen] = useState(false);
-  const [editModalTab, setEditModalTab] = useState<"form" | "json">("form");
+  const [editModalTab, setEditModalTab] = useState<"form" | "ficha" | "json">("form");
   const [jsonModalMode, setJsonModalMode] = useState<"paste" | "template" | null>(null);
   const [jsonText, setJsonText] = useState("");
   const [jsonError, setJsonError] = useState<string | null>(null);
   const [templateCatSlug, setTemplateCatSlug] = useState("clinica");
+
+  // Ficha de Procedimiento (Inputs visuales del JSON)
+  const [svcSeoTitle, setSvcSeoTitle] = useState("");
+  const [svcHighlightsText, setSvcHighlightsText] = useState("");
+  const [svcPriceOptions, setSvcPriceOptions] = useState<
+    Array<{ label: string; price: string }>
+  >([]);
+  const [svcOverview, setSvcOverview] = useState("");
+  const [svcAudience, setSvcAudience] = useState("");
+  const [svcDuration, setSvcDuration] = useState("");
+  const [svcSessions, setSvcSessions] = useState("");
+  const [svcSteps, setSvcSteps] = useState<Array<{ title: string; detail: string }>>([]);
+  const [svcAftercareText, setSvcAftercareText] = useState("");
+  const [svcFaqs, setSvcFaqs] = useState<Array<{ question: string; answer: string }>>([]);
 
   // New Category form
   const [catName, setCatName] = useState("");
@@ -570,6 +584,16 @@ export default function AdminDashboard({
     setSvcSpecialistId("");
     setSvcImageUrl("");
     setSvcMetaDesc("");
+    setSvcSeoTitle("");
+    setSvcHighlightsText("");
+    setSvcPriceOptions([]);
+    setSvcOverview("");
+    setSvcAudience("");
+    setSvcDuration("");
+    setSvcSessions("");
+    setSvcSteps([]);
+    setSvcAftercareText("");
+    setSvcFaqs([]);
     setJsonText("");
     setJsonError(null);
   };
@@ -667,10 +691,103 @@ export default function AdminDashboard({
       if (res.ok) {
         const data = await res.json();
         setJsonText(JSON.stringify(data, null, 2));
+        setSvcSeoTitle(data.seoTitle || "");
+        setSvcHighlightsText(
+          Array.isArray(data.highlights) ? data.highlights.join("\n") : ""
+        );
+        setSvcPriceOptions(
+          Array.isArray(data.priceOptions)
+            ? data.priceOptions.map((o: { label?: string; price?: number }) => ({
+                label: o.label || "",
+                price: o.price !== undefined ? String(o.price) : "",
+              }))
+            : []
+        );
+        const pd = data.procedureDetails || {};
+        setSvcOverview(pd.overview || "");
+        setSvcAudience(pd.audience || "");
+        setSvcDuration(pd.duration || "");
+        setSvcSessions(pd.sessions || "");
+        setSvcSteps(
+          Array.isArray(pd.steps)
+            ? pd.steps.map((st: { title?: string; detail?: string }) => ({
+                title: st.title || "",
+                detail: st.detail || "",
+              }))
+            : []
+        );
+        setSvcAftercareText(
+          Array.isArray(pd.aftercare) ? pd.aftercare.join("\n") : ""
+        );
+        setSvcFaqs(
+          Array.isArray(pd.faqs)
+            ? pd.faqs.map((fq: { question?: string; answer?: string }) => ({
+                question: fq.question || "",
+                answer: fq.answer || "",
+              }))
+            : []
+        );
       }
     } catch {
       // ignore
     }
+  };
+
+  const handleSaveProcedureDetails = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!editingServiceId) return;
+    setStatusMsg(null);
+
+    const highlights = svcHighlightsText
+      .split("\n")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const priceOptions = svcPriceOptions
+      .filter((o) => o.label.trim() && o.price.trim() !== "")
+      .map((o) => ({ label: o.label.trim(), price: Math.max(0, Math.round(Number(o.price))) }));
+    const aftercare = svcAftercareText
+      .split("\n")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const steps = svcSteps
+      .filter((s) => s.title.trim() && s.detail.trim())
+      .map((s) => ({ title: s.title.trim(), detail: s.detail.trim() }));
+    const faqs = svcFaqs
+      .filter((f) => f.question.trim().length >= 2 && f.answer.trim().length >= 2)
+      .map((f) => ({ question: f.question.trim(), answer: f.answer.trim() }));
+
+    const res = await fetch(`/api/services/${editingServiceId}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        seoTitle: svcSeoTitle.trim() || null,
+        highlights,
+        priceOptions,
+        procedureDetails: {
+          overview: svcOverview.trim() || null,
+          audience: svcAudience.trim() || null,
+          duration: svcDuration.trim() || null,
+          sessions: svcSessions.trim() || null,
+          steps,
+          aftercare,
+          faqs,
+        },
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      setStatusMsg({
+        type: "error",
+        text: data.error || "No se pudo guardar la ficha del procedimiento.",
+      });
+      return;
+    }
+    resetServiceForm();
+    setStatusMsg({
+      type: "success",
+      text: "Ficha de procedimiento actualizada.",
+    });
+    await loadAll();
   };
 
   const handleCopyServiceJson = async (svc: ServiceItem) => {
@@ -2698,13 +2815,20 @@ export default function AdminDashboard({
               </button>
             </div>
 
-            <div style={{ display: "flex", gap: "0.5rem", marginBottom: "1.25rem" }}>
+            <div style={{ display: "flex", gap: "0.5rem", marginBottom: "1.25rem", flexWrap: "wrap" }}>
               <button
                 type="button"
                 className={`btn btn-sm ${editModalTab === "form" ? "btn-primary" : "btn-outline"}`}
                 onClick={() => setEditModalTab("form")}
               >
                 Formulario rápido
+              </button>
+              <button
+                type="button"
+                className={`btn btn-sm ${editModalTab === "ficha" ? "btn-primary" : "btn-outline"}`}
+                onClick={() => setEditModalTab("ficha")}
+              >
+                Ficha de Procedimiento (Inputs)
               </button>
               <button
                 type="button"
@@ -2822,6 +2946,287 @@ export default function AdminDashboard({
                 <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap" }}>
                   <button type="submit" className="btn btn-primary">
                     Guardar cambios
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-outline"
+                    onClick={resetServiceForm}
+                  >
+                    Cancelar
+                  </button>
+                </div>
+              </form>
+            ) : editModalTab === "ficha" ? (
+              <form onSubmit={handleSaveProcedureDetails}>
+                <div className="form-group">
+                  <label>Título SEO (opcional, máx. 180)</label>
+                  <input
+                    type="text"
+                    placeholder="Ej. Tratamiento en Iquique | Clínica Sáez"
+                    value={svcSeoTitle}
+                    onChange={(e) => setSvcSeoTitle(e.target.value)}
+                    maxLength={180}
+                  />
+                </div>
+
+                <div className="form-group">
+                  <label>¿En qué consiste el procedimiento? (Overview, máx. 2000)</label>
+                  <textarea
+                    rows={3}
+                    placeholder="Explicación médica clara de cómo actúa el tratamiento..."
+                    value={svcOverview}
+                    onChange={(e) => setSvcOverview(e.target.value)}
+                    maxLength={2000}
+                  />
+                </div>
+
+                <div className="form-group">
+                  <label>¿Para quién está indicado? (Audience, máx. 1000)</label>
+                  <textarea
+                    rows={2}
+                    placeholder="Pacientes ideales para este procedimiento..."
+                    value={svcAudience}
+                    onChange={(e) => setSvcAudience(e.target.value)}
+                    maxLength={1000}
+                  />
+                </div>
+
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+                    gap: "1rem",
+                  }}
+                >
+                  <div className="form-group">
+                    <label>Duración (máx. 160)</label>
+                    <input
+                      type="text"
+                      placeholder="Ej. 30 a 45 minutos"
+                      value={svcDuration}
+                      onChange={(e) => setSvcDuration(e.target.value)}
+                      maxLength={160}
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>Sesiones recomendadas (máx. 160)</label>
+                    <input
+                      type="text"
+                      placeholder="Ej. 1 a 3 sesiones según evaluación"
+                      value={svcSessions}
+                      onChange={(e) => setSvcSessions(e.target.value)}
+                      maxLength={160}
+                    />
+                  </div>
+                </div>
+
+                <div className="form-group">
+                  <label>Beneficios / Qué incluye (uno por línea, máx. 20)</label>
+                  <textarea
+                    rows={3}
+                    placeholder={"Beneficio 1\nBeneficio 2\nBeneficio 3"}
+                    value={svcHighlightsText}
+                    onChange={(e) => setSvcHighlightsText(e.target.value)}
+                  />
+                </div>
+
+                <div className="form-group">
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.4rem" }}>
+                    <label style={{ margin: 0 }}>Opciones de precio / dosis (máx. 12)</label>
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-outline"
+                      onClick={() =>
+                        setSvcPriceOptions((prev) =>
+                          prev.length < 12 ? [...prev, { label: "", price: "" }] : prev
+                        )
+                      }
+                    >
+                      + Agregar opción
+                    </button>
+                  </div>
+                  <div style={{ display: "grid", gap: "0.5rem" }}>
+                    {svcPriceOptions.map((opt, idx) => (
+                      <div key={idx} style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
+                        <input
+                          type="text"
+                          placeholder="Ej. 1 ml / 3 sesiones"
+                          value={opt.label}
+                          onChange={(e) => {
+                            const copy = [...svcPriceOptions];
+                            copy[idx] = { ...copy[idx], label: e.target.value };
+                            setSvcPriceOptions(copy);
+                          }}
+                          style={{ flex: 2 }}
+                        />
+                        <input
+                          type="number"
+                          placeholder="Precio CLP"
+                          value={opt.price}
+                          onChange={(e) => {
+                            const copy = [...svcPriceOptions];
+                            copy[idx] = { ...copy[idx], price: e.target.value };
+                            setSvcPriceOptions(copy);
+                          }}
+                          style={{ flex: 1 }}
+                        />
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-outline"
+                          onClick={() =>
+                            setSvcPriceOptions((prev) => prev.filter((_, i) => i !== idx))
+                          }
+                        >
+                          ×
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="form-group">
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.4rem" }}>
+                    <label style={{ margin: 0 }}>Pasos del procedimiento (máx. 10)</label>
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-outline"
+                      onClick={() =>
+                        setSvcSteps((prev) =>
+                          prev.length < 10 ? [...prev, { title: "", detail: "" }] : prev
+                        )
+                      }
+                    >
+                      + Agregar paso
+                    </button>
+                  </div>
+                  <div style={{ display: "grid", gap: "0.6rem" }}>
+                    {svcSteps.map((st, idx) => (
+                      <div
+                        key={idx}
+                        style={{
+                          display: "grid",
+                          gap: "0.4rem",
+                          padding: "0.65rem",
+                          borderRadius: "10px",
+                          background: "#fff",
+                          border: "1px solid #e0dad0",
+                        }}
+                      >
+                        <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
+                          <input
+                            type="text"
+                            placeholder={`Título paso ${idx + 1}`}
+                            value={st.title}
+                            onChange={(e) => {
+                              const copy = [...svcSteps];
+                              copy[idx] = { ...copy[idx], title: e.target.value };
+                              setSvcSteps(copy);
+                            }}
+                            style={{ flex: 1 }}
+                          />
+                          <button
+                            type="button"
+                            className="btn btn-sm btn-outline"
+                            onClick={() =>
+                              setSvcSteps((prev) => prev.filter((_, i) => i !== idx))
+                            }
+                          >
+                            ×
+                          </button>
+                        </div>
+                        <input
+                          type="text"
+                          placeholder="Detalle del paso..."
+                          value={st.detail}
+                          onChange={(e) => {
+                            const copy = [...svcSteps];
+                            copy[idx] = { ...copy[idx], detail: e.target.value };
+                            setSvcSteps(copy);
+                          }}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="form-group">
+                  <label>Cuidados posteriores (uno por línea, máx. 12)</label>
+                  <textarea
+                    rows={3}
+                    placeholder={"Aplicar protector solar FPS 50+\nEvitar sol directo por 48 horas"}
+                    value={svcAftercareText}
+                    onChange={(e) => setSvcAftercareText(e.target.value)}
+                  />
+                </div>
+
+                <div className="form-group">
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.4rem" }}>
+                    <label style={{ margin: 0 }}>Preguntas frecuentes (máx. 10)</label>
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-outline"
+                      onClick={() =>
+                        setSvcFaqs((prev) =>
+                          prev.length < 10 ? [...prev, { question: "", answer: "" }] : prev
+                        )
+                      }
+                    >
+                      + Agregar pregunta
+                    </button>
+                  </div>
+                  <div style={{ display: "grid", gap: "0.6rem" }}>
+                    {svcFaqs.map((fq, idx) => (
+                      <div
+                        key={idx}
+                        style={{
+                          display: "grid",
+                          gap: "0.4rem",
+                          padding: "0.65rem",
+                          borderRadius: "10px",
+                          background: "#fff",
+                          border: "1px solid #e0dad0",
+                        }}
+                      >
+                        <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
+                          <input
+                            type="text"
+                            placeholder="Pregunta..."
+                            value={fq.question}
+                            onChange={(e) => {
+                              const copy = [...svcFaqs];
+                              copy[idx] = { ...copy[idx], question: e.target.value };
+                              setSvcFaqs(copy);
+                            }}
+                            style={{ flex: 1 }}
+                          />
+                          <button
+                            type="button"
+                            className="btn btn-sm btn-outline"
+                            onClick={() =>
+                              setSvcFaqs((prev) => prev.filter((_, i) => i !== idx))
+                            }
+                          >
+                            ×
+                          </button>
+                        </div>
+                        <textarea
+                          rows={2}
+                          placeholder="Respuesta..."
+                          value={fq.answer}
+                          onChange={(e) => {
+                            const copy = [...svcFaqs];
+                            copy[idx] = { ...copy[idx], answer: e.target.value };
+                            setSvcFaqs(copy);
+                          }}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap" }}>
+                  <button type="submit" className="btn btn-primary">
+                    Guardar ficha de procedimiento
                   </button>
                   <button
                     type="button"
