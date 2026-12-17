@@ -51,32 +51,49 @@ function getPriceSummary(service: PublicServiceItem): string | null {
 export default function ServicesCatalog({
   services,
   categories = [],
-  initialCategory = "todos",
+  initialCategory = "",
 }: {
   services: PublicServiceItem[];
   categories?: PublicCategory[];
   initialCategory?: string;
 }) {
-  const filters = useMemo(() => {
-    if (categories.length === 0) return DEFAULT_FILTERS;
-    return [
-      { key: "todos", label: "Todos" },
-      ...categories.map((c) => ({ key: c.slug, label: c.name })),
-    ];
+  const categoryList = useMemo(() => {
+    if (categories.length === 0) {
+      return DEFAULT_FILTERS.filter((f) => f.key !== "todos").map((f, idx) => ({
+        id: idx + 1,
+        slug: f.key,
+        name: f.label,
+        description: null,
+        sortOrder: idx + 1,
+      }));
+    }
+    return categories;
   }, [categories]);
+
+  const filters = useMemo(
+    () => [
+      { key: "todos", label: "Todos" },
+      ...categoryList.map((c) => ({ key: c.slug, label: c.name })),
+    ],
+    [categoryList]
+  );
 
   const categoryLabels = useMemo(() => {
     const map: Record<string, string> = {};
-    for (const f of filters) {
-      if (f.key !== "todos") map[f.key] = f.label;
+    for (const c of categoryList) {
+      map[c.slug] = c.name;
     }
     return map;
-  }, [filters]);
+  }, [categoryList]);
 
-  const validInitial = filters.some((f) => f.key === initialCategory)
-    ? initialCategory
-    : "todos";
-  const [activeFilter, setActiveFilter] = useState(validInitial);
+  const validInitial =
+    initialCategory &&
+    (initialCategory === "todos" ||
+      categoryList.some((c) => c.slug === initialCategory))
+      ? initialCategory
+      : null;
+
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(validInitial);
   const [searchQuery, setSearchQuery] = useState("");
 
   const categoryCounts = useMemo(() => {
@@ -87,11 +104,11 @@ export default function ServicesCatalog({
     return counts;
   }, [services]);
 
-  const handleFilterChange = (categoryKey: string) => {
-    setActiveFilter(categoryKey);
+  const handleFilterChange = (categoryKey: string | null) => {
+    setSelectedCategory(categoryKey);
     if (typeof window !== "undefined") {
       const url = new URL(window.location.href);
-      if (categoryKey === "todos") {
+      if (!categoryKey || categoryKey === "todos") {
         url.searchParams.delete("categoria");
       } else {
         url.searchParams.set("categoria", categoryKey);
@@ -100,47 +117,40 @@ export default function ServicesCatalog({
     }
   };
 
+  const hasSearch = searchQuery.trim().length > 0;
+  const showServicesList = selectedCategory !== null || hasSearch;
+
   const visibleServices = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return services.filter((s) => {
-      if (activeFilter !== "todos" && s.category !== activeFilter) return false;
+      if (selectedCategory && selectedCategory !== "todos" && s.category !== selectedCategory) {
+        return false;
+      }
       if (!q) return true;
       const inName = s.name.toLowerCase().includes(q);
       const inDesc = s.description.toLowerCase().includes(q);
+      const inCat = (categoryLabels[s.category] || "").toLowerCase().includes(q);
       const inHighlights = (s.highlights ?? []).some((h) =>
         h.toLowerCase().includes(q)
       );
-      return inName || inDesc || inHighlights;
+      return inName || inDesc || inCat || inHighlights;
     });
-  }, [services, activeFilter, searchQuery]);
+  }, [services, selectedCategory, searchQuery, categoryLabels]);
+
+  const activeCategoryObj =
+    selectedCategory && selectedCategory !== "todos"
+      ? categoryList.find((c) => c.slug === selectedCategory) ?? null
+      : null;
 
   return (
     <>
       <div className="catalog-toolbar reveal" data-effect="fade-up">
-        <div
-          className="service-filters"
-          role="group"
-          aria-label="Filtrar servicios por categoría"
-        >
-          {filters.map((f) => (
-            <button
-              key={f.key}
-              type="button"
-              className={`filter-pill ${activeFilter === f.key ? "active" : ""}`}
-              onClick={() => handleFilterChange(f.key)}
-            >
-              <span>{f.label}</span>
-              <span className="filter-count">{categoryCounts[f.key] ?? 0}</span>
-            </button>
-          ))}
-        </div>
-
         <div className="catalog-search-wrap">
           <input
             type="search"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Buscar tratamiento (ej. bioestimulador, acné, labios...)"
+            placeholder="Buscar tratamiento por palabra clave (ej. bioestimulador, acné, ozono...)"
             aria-label="Buscar tratamientos"
             className="catalog-search-input"
           />
@@ -155,9 +165,78 @@ export default function ServicesCatalog({
             </button>
           )}
         </div>
+
+        {showServicesList && (
+          <div
+            className="service-filters"
+            role="group"
+            aria-label="Filtrar servicios por categoría"
+          >
+            {filters.map((f) => (
+              <button
+                key={f.key}
+                type="button"
+                className={`filter-pill ${selectedCategory === f.key ? "active" : ""}`}
+                onClick={() => handleFilterChange(f.key)}
+              >
+                <span>{f.label}</span>
+                <span className="filter-count">{categoryCounts[f.key] ?? 0}</span>
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
-      {visibleServices.length === 0 ? (
+      {!showServicesList ? (
+        <div className="svc-cat-cards-grid reveal" data-effect="fade-up">
+          {categoryList.map((cat) => {
+            const count = categoryCounts[cat.slug] ?? 0;
+            return (
+              <button
+                key={cat.slug}
+                type="button"
+                className="svc-cat-card"
+                onClick={() => handleFilterChange(cat.slug)}
+              >
+                <div className="svc-cat-card-top">
+                  <span className="svc-cat-card-count">
+                    {count} {count === 1 ? "tratamiento" : "tratamientos"}
+                  </span>
+                </div>
+                <h3>{cat.name}</h3>
+                <p>
+                  {cat.description ||
+                    "Explora los procedimientos y evaluaciones médicas disponibles en esta especialidad."}
+                </p>
+                <span className="svc-cat-card-link">Ver tratamientos →</span>
+              </button>
+            );
+          })}
+        </div>
+      ) : (
+        <>
+          <div className="svc-active-bar">
+            <button
+              type="button"
+              className="btn-secondary svc-back-cats-btn"
+              onClick={() => {
+                setSearchQuery("");
+                handleFilterChange(null);
+              }}
+            >
+              ← Ver todas las categorías
+            </button>
+            {activeCategoryObj && (
+              <div className="svc-active-cat-info">
+                <strong>{activeCategoryObj.name}</strong>
+                {activeCategoryObj.description && (
+                  <span> · {activeCategoryObj.description}</span>
+                )}
+              </div>
+            )}
+          </div>
+
+          {visibleServices.length === 0 ? (
         <div className="catalog-empty">
           <p>
             No encontramos tratamientos que coincidan con{" "}
@@ -269,6 +348,8 @@ export default function ServicesCatalog({
             );
           })}
         </div>
+          )}
+        </>
       )}
     </>
   );

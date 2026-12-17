@@ -69,6 +69,18 @@ export async function POST(req: Request) {
     }
 
     const data = parsed.data;
+    if (data.isFeatured) {
+      const featuredCount = await prisma.service.count({
+        where: { isFeatured: true },
+      });
+      if (featuredCount >= 8) {
+        return NextResponse.json(
+          { error: "Solo puedes tener hasta 8 tratamientos destacados en el Home." },
+          { status: 400 }
+        );
+      }
+    }
+
     const service = await prisma.service.create({
       data: {
         name: data.name,
@@ -88,7 +100,9 @@ export async function POST(req: Request) {
         imageUrl: data.imageUrl ?? null,
         seoTitle: data.seoTitle ?? null,
         metaDescription: data.metaDescription ?? null,
+        procedureDetails: data.procedureDetails ?? Prisma.DbNull,
         isStandardConsult: data.isStandardConsult ?? false,
+        isFeatured: data.isFeatured ?? false,
         showPrice: data.showPrice ?? true,
         active: data.active ?? true,
         sortOrder: data.sortOrder ?? 99,

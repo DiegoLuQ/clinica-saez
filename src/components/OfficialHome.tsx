@@ -9,6 +9,7 @@ import ContactForm from "@/components/ContactForm";
 import FaqAccordion from "@/components/FaqAccordion";
 import {
   getActiveHomePromotion,
+  getFeaturedServices,
   getPublicServices,
   getServiceImage,
 } from "@/lib/public-data";
@@ -42,8 +43,9 @@ const HOME_FAQS = [
 ];
 
 export default async function OfficialHome() {
-  const [services, activePromotion, schedule] = await Promise.all([
+  const [services, featuredServices, activePromotion, schedule] = await Promise.all([
     getPublicServices(),
+    getFeaturedServices(),
     getActiveHomePromotion(),
     getScheduleConfig(),
   ]);
@@ -503,7 +505,7 @@ export default async function OfficialHome() {
         </div>
       </section>
 
-      {/* 5. TRATAMIENTOS DESTACADOS (máximo 4 desde MySQL) */}
+      {/* 5. TRATAMIENTOS DESTACADOS (hasta 8 elegidos en /cs-admin) */}
       <section id="tratamientos" className="section featured-treatments-section">
         <div className="container">
           <div className="section-header center reveal" data-effect="fade-up">
@@ -521,9 +523,15 @@ export default async function OfficialHome() {
             </p>
           </div>
 
-          <div className="treatments-grid treatments-grid-4">
-            {services.slice(0, 4).map((service, idx) => {
-              const imageUrl = getServiceImage(service.slug);
+          <div
+            className={`treatments-grid ${
+              featuredServices.length === 5 || featuredServices.length === 6
+                ? "treatments-grid-3"
+                : "treatments-grid-4"
+            }`}
+          >
+            {featuredServices.slice(0, 8).map((service, idx) => {
+              const imageUrl = getServiceImage(service.slug, service.imageUrl);
               return (
                 <article key={service.id} className="featured-treatment-card reveal">
                   {imageUrl && (

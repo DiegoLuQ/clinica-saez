@@ -29,7 +29,20 @@ export async function PUT(
       );
     }
 
-    const { priceOptions, highlights, ...rest } = parsed.data;
+    const { priceOptions, highlights, procedureDetails, ...rest } = parsed.data;
+
+    if (rest.isFeatured) {
+      const featuredCount = await prisma.service.count({
+        where: { isFeatured: true, id: { not: numericId } },
+      });
+      if (featuredCount >= 8) {
+        return NextResponse.json(
+          { error: "Solo puedes tener hasta 8 tratamientos destacados en el Home." },
+          { status: 400 }
+        );
+      }
+    }
+
     const updateData: Prisma.ServiceUpdateInput = {
       ...rest,
       ...(priceOptions !== undefined
@@ -44,6 +57,11 @@ export async function PUT(
         ? {
             highlights:
               highlights && highlights.length > 0 ? highlights : Prisma.DbNull,
+          }
+        : {}),
+      ...(procedureDetails !== undefined
+        ? {
+            procedureDetails: procedureDetails ?? Prisma.DbNull,
           }
         : {}),
     };

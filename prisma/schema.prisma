@@ -16,13 +16,14 @@ model AdminUser {
 }
 
 model ServiceCategory {
-  id        Int      @id @default(autoincrement())
-  slug      String   @unique @db.VarChar(50)
-  name      String   @db.VarChar(100)
-  sortOrder Int      @default(0)
-  active    Boolean  @default(true)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id          Int      @id @default(autoincrement())
+  slug        String   @unique @db.VarChar(50)
+  name        String   @db.VarChar(100)
+  description String?  @db.Text
+  sortOrder   Int      @default(0)
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 }
 
 model Service {
@@ -38,7 +39,9 @@ model Service {
   imageUrl          String?  @db.VarChar(500)
   seoTitle          String?  @db.VarChar(180)
   metaDescription   String?  @db.VarChar(320)
+  procedureDetails  Json?
   isStandardConsult Boolean  @default(false)
+  isFeatured        Boolean  @default(false)
   showPrice         Boolean  @default(true)
   active            Boolean  @default(true)
   sortOrder         Int      @default(0)

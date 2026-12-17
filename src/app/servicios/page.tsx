@@ -227,7 +227,7 @@ export default async function ServiciosPage({
           <ServicesCatalog
             services={servicesWithImages}
             categories={categories}
-            initialCategory={params.categoria ?? "todos"}
+            initialCategory={params.categoria ?? ""}
           />
         </div>
       </section>

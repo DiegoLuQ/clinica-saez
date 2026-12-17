@@ -5,6 +5,7 @@ import { getAdminSession } from "@/lib/auth";
 
 const updateCategorySchema = z.object({
   name: z.string().trim().min(2).max(100).optional(),
+  description: z.string().trim().max(600).nullable().optional(),
   sortOrder: z.number().int().min(0).optional(),
   active: z.boolean().optional(),
 });

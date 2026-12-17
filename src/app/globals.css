@@ -5487,3 +5487,248 @@ body.hero-revealed .hero-stagger:nth-child(5) {
 .svc-ref-more:hover {
     color: #9e7b3b;
 }
+
+/* Grid de 3 columnas para 5 o 6 tratamientos destacados en Home */
+.treatments-grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.5rem;
+}
+
+@media (max-width: 960px) {
+    .treatments-grid-3 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 580px) {
+    .treatments-grid-3 {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Vista inicial de Categorías en /servicios */
+.svc-cat-cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 1.25rem;
+    margin-top: 0.5rem;
+}
+
+.svc-cat-card {
+    text-align: left;
+    background: #ffffff;
+    border: 1px solid rgba(200, 168, 112, 0.28);
+    border-radius: 20px;
+    padding: 1.6rem 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    cursor: pointer;
+    box-shadow: 0 10px 28px rgba(36, 48, 34, 0.04);
+    transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+    font-family: inherit;
+}
+
+.svc-cat-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 16px 36px rgba(36, 48, 34, 0.09);
+    border-color: var(--gold, #c9a15a);
+}
+
+.svc-cat-card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.svc-cat-card-count {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 0.25rem 0.65rem;
+    border-radius: 999px;
+    background: rgba(200, 168, 112, 0.16);
+    color: #8b6a2f;
+}
+
+.svc-cat-card h3 {
+    font-family: var(--font-serif);
+    font-size: 1.55rem;
+    font-weight: 600;
+    color: var(--olive-deep, #243022);
+    margin: 0.2rem 0 0;
+}
+
+.svc-cat-card p {
+    font-size: 0.88rem;
+    line-height: 1.55;
+    color: var(--text-muted, #556153);
+    margin: 0;
+    flex: 1;
+}
+
+.svc-cat-card-link {
+    margin-top: 0.4rem;
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: var(--olive-deep, #354230);
+}
+
+.svc-active-bar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.85rem 1.25rem;
+    margin-bottom: 1.5rem;
+}
+
+.svc-back-cats-btn {
+    padding: 0.5rem 1rem;
+    border-radius: 999px;
+    border: 1px solid rgba(45, 59, 43, 0.25);
+    background: #ffffff;
+    color: var(--olive-deep, #243022);
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.svc-active-cat-info {
+    font-size: 0.9rem;
+    color: var(--text-muted, #556153);
+}
+
+/* Ficha de procedimiento /servicios/[slug] */
+.svc-detail-eyebrow-wrap {
+    display: block;
+    margin-top: 1.1rem;
+}
+
+.svc-meta-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+    margin: 1rem 0 0.5rem;
+    justify-content: center;
+}
+
+.svc-meta-pill {
+    font-size: 0.84rem;
+    padding: 0.4rem 0.9rem;
+    border-radius: 999px;
+    background: #ffffff;
+    border: 1px solid rgba(200, 168, 112, 0.35);
+    color: var(--olive-deep, #243022);
+}
+
+.svc-overview-card {
+    background: #ffffff;
+    border: 1px solid rgba(200, 168, 112, 0.28);
+    border-radius: 20px;
+    padding: 1.75rem 2rem;
+    margin-bottom: 1.75rem;
+    box-shadow: 0 10px 28px rgba(36, 48, 34, 0.04);
+}
+
+.svc-overview-card h2 {
+    font-family: var(--font-serif);
+    font-size: clamp(1.55rem, 2.5vw, 2.1rem);
+    color: var(--olive-deep, #243022);
+    margin: 0.35rem 0 0.75rem;
+}
+
+.svc-overview-card p {
+    font-size: 0.98rem;
+    line-height: 1.75;
+    color: var(--text-muted, #556153);
+    margin: 0;
+}
+
+.svc-aftercare-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    gap: 0.45rem;
+    font-size: 0.9rem;
+    color: var(--text-muted, #556153);
+}
+
+.svc-aftercare-list li::before {
+    content: "• ";
+    color: #9e7b3b;
+    font-weight: 700;
+}
+
+.svc-steps-block,
+.svc-faqs-block {
+    margin-top: 3rem;
+}
+
+.svc-steps-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 1.15rem;
+    margin-top: 1.25rem;
+}
+
+.svc-step-card {
+    background: #ffffff;
+    border: 1px solid rgba(200, 168, 112, 0.26);
+    border-radius: 18px;
+    padding: 1.35rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+}
+
+.svc-step-num {
+    font-family: var(--font-serif);
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: #b7924f;
+    line-height: 1;
+}
+
+.svc-step-card h3 {
+    font-family: var(--font-serif);
+    font-size: 1.22rem;
+    margin: 0;
+    color: var(--olive-deep, #243022);
+}
+
+.svc-step-card p {
+    font-size: 0.88rem;
+    line-height: 1.6;
+    color: var(--text-muted, #556153);
+    margin: 0;
+}
+
+.svc-faqs-list {
+    display: grid;
+    gap: 0.75rem;
+    margin-top: 1.25rem;
+}
+
+.svc-faq-item {
+    background: #ffffff;
+    border: 1px solid rgba(200, 168, 112, 0.25);
+    border-radius: 14px;
+    padding: 1rem 1.25rem;
+}
+
+.svc-faq-item summary {
+    cursor: pointer;
+    font-weight: 600;
+    color: var(--olive-deep, #243022);
+    list-style: none;
+}
+
+.svc-faq-item p {
+    margin: 0.65rem 0 0;
+    font-size: 0.9rem;
+    line-height: 1.65;
+    color: var(--text-muted, #556153);
+}

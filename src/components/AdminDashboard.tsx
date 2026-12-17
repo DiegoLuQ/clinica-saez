@@ -20,6 +20,7 @@ interface ServiceItem {
   seoTitle?: string | null;
   metaDescription?: string | null;
   isStandardConsult: boolean;
+  isFeatured?: boolean;
   showPrice?: boolean;
   active: boolean;
   sortOrder: number;
@@ -29,6 +30,7 @@ interface CategoryItem {
   id: number;
   slug: string;
   name: string;
+  description?: string | null;
   sortOrder: number;
   active: boolean;
 }
@@ -142,19 +144,29 @@ export default function AdminDashboard({
   const [promoActive, setPromoActive] = useState(true);
   const [uploadingImg, setUploadingImg] = useState(false);
 
-  // New / Edit Service form
+  // New / Edit Service form & Modal
   const [editingServiceId, setEditingServiceId] = useState<number | null>(null);
   const [svcName, setSvcName] = useState("");
   const [svcCategory, setSvcCategory] = useState("clinica");
   const [svcDesc, setSvcDesc] = useState("");
   const [svcPrice, setSvcPrice] = useState("");
   const [svcShowPrice, setSvcShowPrice] = useState(true);
+  const [svcIsFeatured, setSvcIsFeatured] = useState(false);
   const [svcImageUrl, setSvcImageUrl] = useState("");
   const [svcMetaDesc, setSvcMetaDesc] = useState("");
   const [uploadingSvcImg, setUploadingSvcImg] = useState(false);
 
+  // Edit / JSON Modal (json-copy-paste-crud)
+  const [editModalOpen, setEditModalOpen] = useState(false);
+  const [editModalTab, setEditModalTab] = useState<"form" | "json">("form");
+  const [jsonModalMode, setJsonModalMode] = useState<"paste" | "template" | null>(null);
+  const [jsonText, setJsonText] = useState("");
+  const [jsonError, setJsonError] = useState<string | null>(null);
+  const [templateCatSlug, setTemplateCatSlug] = useState("clinica");
+
   // New Category form
   const [catName, setCatName] = useState("");
+  const [catDesc, setCatDesc] = useState("");
 
   // Registros filters & pagination
   const [regSearch, setRegSearch] = useState("");
@@ -516,27 +528,152 @@ export default function AdminDashboard({
 
   const resetServiceForm = () => {
     setEditingServiceId(null);
+    setEditModalOpen(false);
+    setEditModalTab("form");
     setSvcName("");
     setSvcCategory("clinica");
     setSvcDesc("");
     setSvcPrice("");
     setSvcShowPrice(true);
+    setSvcIsFeatured(false);
     setSvcImageUrl("");
     setSvcMetaDesc("");
+    setJsonText("");
+    setJsonError(null);
   };
 
-  const handleStartEditService = (svc: ServiceItem) => {
+  const buildServiceTemplate = (catSlug: string) => {
+    const catObj = categories.find((c) => c.slug === catSlug);
+    return JSON.stringify(
+      {
+        _instrucciones:
+          "Completa este JSON para crear un servicio con ficha de procedimiento completa. Deja sin 'id' para crear uno nuevo, o mantén 'id' para actualizar.",
+        _contexto: { categoria: catObj?.name || catSlug },
+        name: "Nombre del Tratamiento",
+        category: catSlug,
+        icon: "✦",
+        description: "Descripción clara del tratamiento para la tarjeta del catálogo.",
+        price: 150000,
+        priceOptions: [
+          { label: "1 sesión", price: 150000 },
+          { label: "3 sesiones", price: 390000 },
+        ],
+        highlights: [
+          "Beneficio principal 1",
+          "Beneficio principal 2",
+          "Beneficio principal 3",
+        ],
+        imageUrl: null,
+        seoTitle: "Tratamiento en Iquique | Clínica Sáez",
+        metaDescription: "Descripción SEO corta para Google (máx. 160 caracteres).",
+        showPrice: true,
+        isFeatured: false,
+        active: true,
+        procedureDetails: {
+          overview: "Explicación médica detallada de cómo funciona el procedimiento.",
+          audience: "Pacientes ideales para este tratamiento.",
+          duration: "30 a 45 minutos",
+          sessions: "1 a 3 sesiones según evaluación",
+          steps: [
+            { title: "Evaluación médica", detail: "Valoración dermatológica previa." },
+            { title: "Aplicación del tratamiento", detail: "Procedimiento ambulatorio seguro." },
+            { title: "Control y cuidados", detail: "Indicaciones personalizadas post sesión." },
+          ],
+          aftercare: [
+            "Usar protector solar FPS 50+",
+            "Evitar exposición solar directa por 48 horas",
+          ],
+          faqs: [
+            {
+              question: "¿Es doloroso el procedimiento?",
+              answer: "Se realiza con técnicas confortables y tolerancia óptima.",
+            },
+          ],
+        },
+      },
+      null,
+      2
+    );
+  };
+
+  const handleStartEditService = async (svc: ServiceItem) => {
     setEditingServiceId(svc.id);
+    setEditModalTab("form");
+    setEditModalOpen(true);
     setSvcName(svc.name);
     setSvcCategory(svc.category);
     setSvcDesc(svc.description);
     setSvcPrice(svc.price !== null ? String(svc.price) : "");
     setSvcShowPrice(svc.showPrice !== false);
+    setSvcIsFeatured(Boolean(svc.isFeatured));
     setSvcImageUrl(svc.imageUrl || "");
     setSvcMetaDesc(svc.metaDescription || "");
-    document
-      .getElementById("service-form-section")
-      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+    setJsonError(null);
+    try {
+      const res = await fetch(`/api/services/${svc.id}/export`);
+      if (res.ok) {
+        const data = await res.json();
+        setJsonText(JSON.stringify(data, null, 2));
+      }
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleCopyServiceJson = async (svc: ServiceItem) => {
+    try {
+      const res = await fetch(`/api/services/${svc.id}/export`);
+      if (!res.ok) return;
+      const data = await res.json();
+      const formatted = JSON.stringify(data, null, 2);
+      try {
+        await navigator.clipboard.writeText(formatted);
+        setStatusMsg({
+          type: "success",
+          text: `JSON de "${svc.name}" (ID ${svc.id}) copiado al portapapeles.`,
+        });
+      } catch {
+        setJsonText(formatted);
+        setJsonError(null);
+        setJsonModalMode("paste");
+      }
+    } catch {
+      setStatusMsg({ type: "error", text: "No fue posible exportar el JSON." });
+    }
+  };
+
+  const handleImportJsonSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    setJsonError(null);
+    let parsedJson: unknown;
+    try {
+      parsedJson = JSON.parse(jsonText);
+    } catch {
+      setJsonError("El texto no es un JSON válido. Revisa comas, llaves o comillas.");
+      return;
+    }
+
+    const res = await fetch("/api/services/import", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(parsedJson),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      setJsonError(data.error || "No se pudo importar el JSON.");
+      return;
+    }
+    setJsonModalMode(null);
+    setEditModalOpen(false);
+    resetServiceForm();
+    setStatusMsg({
+      type: "success",
+      text:
+        data.mode === "updated"
+          ? `Servicio "${data.service?.name}" actualizado desde JSON.`
+          : `Servicio "${data.service?.name}" creado desde JSON.`,
+    });
+    await loadAll();
   };
 
   const handleUploadServiceImage = async (file: File) => {
@@ -581,6 +718,7 @@ export default function AdminDashboard({
         description: svcDesc,
         price: parsedPrice,
         showPrice: svcShowPrice,
+        isFeatured: svcIsFeatured,
         imageUrl: svcImageUrl.trim() || null,
         metaDescription: svcMetaDesc.trim() || null,
       }),
@@ -658,13 +796,41 @@ export default function AdminDashboard({
     }
   };
 
+  const handleToggleFeatured = async (svc: ServiceItem) => {
+    setStatusMsg(null);
+    const nextVal = !svc.isFeatured;
+    const res = await fetch(`/api/services/${svc.id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ isFeatured: nextVal }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      setStatusMsg({
+        type: "error",
+        text: data.error || "No se pudo actualizar destacado.",
+      });
+      return;
+    }
+    setStatusMsg({
+      type: "success",
+      text: nextVal
+        ? `"${svc.name}" agregado a Tratamientos Destacados.`
+        : `"${svc.name}" quitado de Tratamientos Destacados.`,
+    });
+    await loadAll();
+  };
+
   const handleCreateCategory = async (e: FormEvent) => {
     e.preventDefault();
     setStatusMsg(null);
     const res = await fetch("/api/categories", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name: catName }),
+      body: JSON.stringify({
+        name: catName,
+        description: catDesc.trim() || null,
+      }),
     });
     const data = await res.json();
     if (!res.ok) {
@@ -672,8 +838,24 @@ export default function AdminDashboard({
       return;
     }
     setCatName("");
+    setCatDesc("");
     setStatusMsg({ type: "success", text: "Categoría agregada." });
     await loadAll();
+  };
+
+  const handleUpdateCategoryDesc = async (cat: CategoryItem, newDesc: string) => {
+    const res = await fetch(`/api/categories/${cat.id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ description: newDesc.trim() || null }),
+    });
+    if (res.ok) {
+      setStatusMsg({
+        type: "success",
+        text: `Descripción actualizada para "${cat.name}".`,
+      });
+      await loadAll();
+    }
   };
 
   const handleToggleCategory = async (cat: CategoryItem) => {
@@ -1166,8 +1348,40 @@ export default function AdminDashboard({
                   gap: "0.75rem",
                 }}
               >
-                <h3 style={{ margin: 0 }}>Servicios y Precio de Consulta Estándar</h3>
+                <div>
+                  <h3 style={{ margin: 0 }}>Servicios y Precio de Consulta Estándar</h3>
+                  <div style={{ fontSize: "0.82rem", color: "#5b6659", marginTop: "0.2rem" }}>
+                    Tratamientos Destacados en Home:{" "}
+                    <strong>
+                      {services.filter((x) => x.isFeatured).length} / 8
+                    </strong>
+                  </div>
+                </div>
                 <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-outline"
+                    onClick={() => {
+                      const firstCat = categories[0]?.slug || "clinica";
+                      setTemplateCatSlug(firstCat);
+                      setJsonText(buildServiceTemplate(firstCat));
+                      setJsonError(null);
+                      setJsonModalMode("template");
+                    }}
+                  >
+                    Copiar plantilla JSON
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-primary"
+                    onClick={() => {
+                      setJsonText("");
+                      setJsonError(null);
+                      setJsonModalMode("paste");
+                    }}
+                  >
+                    Pegar JSON
+                  </button>
                   <button
                     type="button"
                     className="btn btn-sm btn-outline"
@@ -1253,6 +1467,22 @@ export default function AdminDashboard({
                         style={{ width: "120px", padding: "0.45rem 0.65rem" }}
                         onBlur={(e) => handleUpdateServicePrice(s, e.target.value)}
                       />
+                      <button
+                        type="button"
+                        className={`btn btn-sm ${s.isFeatured ? "btn-primary" : "btn-outline"}`}
+                        onClick={() => handleToggleFeatured(s)}
+                        title="Destacar en Home (máximo 8)"
+                      >
+                        {s.isFeatured ? "★ Destacado" : "☆ Destacar"}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-outline"
+                        onClick={() => handleCopyServiceJson(s)}
+                        title="Copiar JSON con ID"
+                      >
+                        Copiar JSON
+                      </button>
                       <button
                         type="button"
                         className="btn btn-sm btn-outline"
@@ -1424,7 +1654,7 @@ export default function AdminDashboard({
                   marginBottom: "1.25rem",
                 }}
               >
-                <div className="form-group" style={{ flex: "1 1 240px", marginBottom: 0 }}>
+                <div className="form-group" style={{ flex: "1 1 200px", marginBottom: 0 }}>
                   <label>Nueva categoría</label>
                   <input
                     type="text"
@@ -1434,6 +1664,16 @@ export default function AdminDashboard({
                     minLength={2}
                     maxLength={100}
                     required
+                  />
+                </div>
+                <div className="form-group" style={{ flex: "2 1 280px", marginBottom: 0 }}>
+                  <label>Descripción (visible en /servicios)</label>
+                  <input
+                    type="text"
+                    placeholder="Breve descripción de esta especialidad..."
+                    value={catDesc}
+                    onChange={(e) => setCatDesc(e.target.value)}
+                    maxLength={600}
                   />
                 </div>
                 <button type="submit" className="btn btn-primary">
@@ -1446,7 +1686,7 @@ export default function AdminDashboard({
                   <thead>
                     <tr style={{ textAlign: "left", borderBottom: "1px solid #d5cfc2" }}>
                       <th style={{ padding: "0.55rem" }}>Nombre</th>
-                      <th style={{ padding: "0.55rem" }}>Slug</th>
+                      <th style={{ padding: "0.55rem" }}>Descripción (editable)</th>
                       <th style={{ padding: "0.55rem" }}>Estado</th>
                       <th style={{ padding: "0.55rem" }}>Acciones</th>
                     </tr>
@@ -1454,9 +1694,24 @@ export default function AdminDashboard({
                   <tbody>
                     {categories.map((cat) => (
                       <tr key={cat.id} style={{ borderBottom: "1px solid #ebe6dc" }}>
-                        <td style={{ padding: "0.55rem", fontWeight: 600 }}>{cat.name}</td>
-                        <td style={{ padding: "0.55rem", fontSize: "0.85rem", color: "#5b6659" }}>
-                          {cat.slug}
+                        <td style={{ padding: "0.55rem", fontWeight: 600 }}>
+                          {cat.name}
+                          <div style={{ fontSize: "0.76rem", color: "#5b6659", fontWeight: 400 }}>
+                            {cat.slug}
+                          </div>
+                        </td>
+                        <td style={{ padding: "0.55rem", minWidth: "240px" }}>
+                          <input
+                            type="text"
+                            defaultValue={cat.description || ""}
+                            placeholder="Agregar descripción de categoría..."
+                            style={{ width: "100%", padding: "0.4rem 0.6rem", fontSize: "0.84rem" }}
+                            onBlur={(e) => {
+                              if ((cat.description || "") !== e.target.value.trim()) {
+                                handleUpdateCategoryDesc(cat, e.target.value);
+                              }
+                            }}
+                          />
                         </td>
                         <td style={{ padding: "0.55rem", fontSize: "0.85rem" }}>
                           {cat.active ? "Activa" : "Oculta"}
@@ -2043,6 +2298,410 @@ export default function AdminDashboard({
           </section>
         )}
       </main>
+
+      {editModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Editar servicio"
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 999,
+            background: "rgba(24, 32, 22, 0.58)",
+            backdropFilter: "blur(4px)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: "1rem",
+          }}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) resetServiceForm();
+          }}
+        >
+          <div
+            style={{
+              background: "#faf8f3",
+              borderRadius: "20px",
+              width: "min(740px, 100%)",
+              maxHeight: "90vh",
+              overflowY: "auto",
+              padding: "1.75rem",
+              boxShadow: "0 24px 60px rgba(0,0,0,0.25)",
+              border: "1px solid rgba(200,168,112,0.35)",
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                gap: "1rem",
+                marginBottom: "1rem",
+              }}
+            >
+              <h3 style={{ margin: 0 }}>
+                Editar servicio {editingServiceId ? `#${editingServiceId}` : ""}
+              </h3>
+              <button
+                type="button"
+                className="btn btn-sm btn-outline"
+                onClick={resetServiceForm}
+              >
+                Cerrar ×
+              </button>
+            </div>
+
+            <div style={{ display: "flex", gap: "0.5rem", marginBottom: "1.25rem" }}>
+              <button
+                type="button"
+                className={`btn btn-sm ${editModalTab === "form" ? "btn-primary" : "btn-outline"}`}
+                onClick={() => setEditModalTab("form")}
+              >
+                Formulario rápido
+              </button>
+              <button
+                type="button"
+                className={`btn btn-sm ${editModalTab === "json" ? "btn-primary" : "btn-outline"}`}
+                onClick={() => setEditModalTab("json")}
+              >
+                JSON completo (Copiar / Pegar con ID)
+              </button>
+            </div>
+
+            {editModalTab === "form" ? (
+              <form onSubmit={handleCreateService}>
+                <div className="form-group">
+                  <label>Nombre del servicio</label>
+                  <input
+                    type="text"
+                    value={svcName}
+                    onChange={(e) => setSvcName(e.target.value)}
+                    maxLength={180}
+                    required
+                  />
+                </div>
+                <div className="form-group">
+                  <label>Categoría</label>
+                  <select
+                    value={svcCategory}
+                    onChange={(e) => setSvcCategory(e.target.value)}
+                  >
+                    {categories.map((c) => (
+                      <option key={c.id} value={c.slug}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="form-group">
+                  <label>Precio CLP (opcional)</label>
+                  <input
+                    type="number"
+                    value={svcPrice}
+                    onChange={(e) => setSvcPrice(e.target.value)}
+                  />
+                </div>
+                <div className="form-group">
+                  <label>Descripción</label>
+                  <textarea
+                    rows={3}
+                    value={svcDesc}
+                    onChange={(e) => setSvcDesc(e.target.value)}
+                    maxLength={1000}
+                    required
+                  />
+                </div>
+                <div className="form-group">
+                  <label>Subir imagen optimizada (se convierte a WebP)</label>
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) handleUploadServiceImage(f);
+                    }}
+                  />
+                  {uploadingSvcImg && <small>Optimizando a WebP...</small>}
+                  <input
+                    type="text"
+                    placeholder="/imgs/webp/mi-servicio.webp o https://..."
+                    value={svcImageUrl}
+                    onChange={(e) => setSvcImageUrl(e.target.value)}
+                    maxLength={500}
+                    style={{ marginTop: "0.5rem" }}
+                  />
+                </div>
+                <div style={{ display: "flex", gap: "1.25rem", flexWrap: "wrap", marginBottom: "1rem" }}>
+                  <label style={{ display: "flex", alignItems: "center", gap: "0.45rem" }}>
+                    <input
+                      type="checkbox"
+                      checked={svcShowPrice}
+                      onChange={(e) => setSvcShowPrice(e.target.checked)}
+                    />
+                    <span>Mostrar precio en la web</span>
+                  </label>
+                  <label style={{ display: "flex", alignItems: "center", gap: "0.45rem" }}>
+                    <input
+                      type="checkbox"
+                      checked={svcIsFeatured}
+                      onChange={(e) => setSvcIsFeatured(e.target.checked)}
+                    />
+                    <span>Destacar en Home (máx. 8)</span>
+                  </label>
+                </div>
+                <div className="form-group">
+                  <label>Meta description SEO (opcional, máx. 320)</label>
+                  <input
+                    type="text"
+                    value={svcMetaDesc}
+                    onChange={(e) => setSvcMetaDesc(e.target.value)}
+                    maxLength={320}
+                  />
+                </div>
+                <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap" }}>
+                  <button type="submit" className="btn btn-primary">
+                    Guardar cambios
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-outline"
+                    onClick={resetServiceForm}
+                  >
+                    Cancelar
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <form onSubmit={handleImportJsonSubmit}>
+                <p className="form-sub" style={{ marginBottom: "0.75rem" }}>
+                  Copia este JSON (incluye el <code>id</code> para no duplicar), edita o enriquece{" "}
+                  <code>procedureDetails</code> con tu agente IA y pégalo aquí para actualizar la ficha completa.
+                </p>
+                <div style={{ display: "flex", gap: "0.5rem", marginBottom: "0.65rem", flexWrap: "wrap" }}>
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-outline"
+                    onClick={async () => {
+                      try {
+                        await navigator.clipboard.writeText(jsonText);
+                        setStatusMsg({ type: "success", text: "JSON copiado al portapapeles." });
+                      } catch {
+                        // ignore
+                      }
+                    }}
+                  >
+                    Copiar JSON actual
+                  </button>
+                </div>
+                <textarea
+                  rows={16}
+                  value={jsonText}
+                  onChange={(e) => setJsonText(e.target.value)}
+                  style={{
+                    width: "100%",
+                    fontFamily: "monospace",
+                    fontSize: "0.8rem",
+                    padding: "0.85rem",
+                    borderRadius: "10px",
+                    border: "1px solid #cfc9bc",
+                    background: "#ffffff",
+                  }}
+                  required
+                />
+                {jsonError && (
+                  <div className="form-alert error" style={{ marginTop: "0.65rem" }}>
+                    {jsonError}
+                  </div>
+                )}
+                <div style={{ display: "flex", gap: "0.75rem", marginTop: "1rem" }}>
+                  <button type="submit" className="btn btn-primary">
+                    Guardar desde JSON
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-outline"
+                    onClick={resetServiceForm}
+                  >
+                    Cancelar
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
+
+      {jsonModalMode && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Importar o copiar plantilla JSON"
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 999,
+            background: "rgba(24, 32, 22, 0.58)",
+            backdropFilter: "blur(4px)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: "1rem",
+          }}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setJsonModalMode(null);
+          }}
+        >
+          <div
+            style={{
+              background: "#faf8f3",
+              borderRadius: "20px",
+              width: "min(720px, 100%)",
+              maxHeight: "90vh",
+              overflowY: "auto",
+              padding: "1.75rem",
+              boxShadow: "0 24px 60px rgba(0,0,0,0.25)",
+              border: "1px solid rgba(200,168,112,0.35)",
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                gap: "1rem",
+                marginBottom: "1rem",
+              }}
+            >
+              <h3 style={{ margin: 0 }}>
+                {jsonModalMode === "template"
+                  ? "Copiar plantilla JSON para nuevo servicio"
+                  : "Pegar JSON (Crear o Actualizar servicio)"}
+              </h3>
+              <button
+                type="button"
+                className="btn btn-sm btn-outline"
+                onClick={() => setJsonModalMode(null)}
+              >
+                Cerrar ×
+              </button>
+            </div>
+
+            {jsonModalMode === "template" ? (
+              <>
+                <div className="form-group">
+                  <label>Categoría destino</label>
+                  <select
+                    value={templateCatSlug}
+                    onChange={(e) => {
+                      setTemplateCatSlug(e.target.value);
+                      setJsonText(buildServiceTemplate(e.target.value));
+                    }}
+                  >
+                    {categories.map((c) => (
+                      <option key={c.id} value={c.slug}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <pre
+                  style={{
+                    background: "#ffffff",
+                    border: "1px solid #d5cfc2",
+                    borderRadius: "10px",
+                    padding: "0.9rem",
+                    fontSize: "0.78rem",
+                    maxHeight: "48vh",
+                    overflow: "auto",
+                    whiteSpace: "pre-wrap",
+                  }}
+                >
+                  {jsonText}
+                </pre>
+                <div style={{ display: "flex", gap: "0.75rem", marginTop: "1rem", flexWrap: "wrap" }}>
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    onClick={async () => {
+                      try {
+                        await navigator.clipboard.writeText(jsonText);
+                        setStatusMsg({
+                          type: "success",
+                          text: "Plantilla JSON copiada al portapapeles.",
+                        });
+                        setJsonModalMode(null);
+                      } catch {
+                        setJsonModalMode("paste");
+                      }
+                    }}
+                  >
+                    Copiar plantilla
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-outline"
+                    onClick={() => setJsonModalMode("paste")}
+                  >
+                    Ir a Pegar JSON →
+                  </button>
+                </div>
+              </>
+            ) : (
+              <form onSubmit={handleImportJsonSubmit}>
+                <p className="form-sub" style={{ marginBottom: "0.75rem" }}>
+                  Si el JSON incluye <code>id</code>, actualizará ese servicio; si no incluye{" "}
+                  <code>id</code>, creará un servicio nuevo.
+                </p>
+                <div style={{ marginBottom: "0.65rem" }}>
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-outline"
+                    onClick={() =>
+                      setJsonText(buildServiceTemplate(categories[0]?.slug || "clinica"))
+                    }
+                  >
+                    Cargar ejemplo base
+                  </button>
+                </div>
+                <textarea
+                  rows={15}
+                  placeholder='{ "name": "...", "category": "estetica", ... }'
+                  value={jsonText}
+                  onChange={(e) => setJsonText(e.target.value)}
+                  style={{
+                    width: "100%",
+                    fontFamily: "monospace",
+                    fontSize: "0.8rem",
+                    padding: "0.85rem",
+                    borderRadius: "10px",
+                    border: "1px solid #cfc9bc",
+                    background: "#ffffff",
+                  }}
+                  required
+                />
+                {jsonError && (
+                  <div className="form-alert error" style={{ marginTop: "0.65rem" }}>
+                    {jsonError}
+                  </div>
+                )}
+                <div style={{ display: "flex", gap: "0.75rem", marginTop: "1rem" }}>
+                  <button type="submit" className="btn btn-primary">
+                    Importar JSON
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-outline"
+                    onClick={() => setJsonModalMode(null)}
+                  >
+                    Cancelar
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

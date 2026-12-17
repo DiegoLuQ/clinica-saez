@@ -208,9 +208,26 @@ export default async function ServicioDetallePage({
             <span>{service.name}</span>
           </nav>
 
-          <span className="section-eyebrow">{categoryLabel}</span>
+          <div className="svc-detail-eyebrow-wrap">
+            <span className="section-eyebrow">{categoryLabel}</span>
+          </div>
           <h1>{service.name}</h1>
           <p>{service.description}</p>
+
+          {(service.procedureDetails?.duration || service.procedureDetails?.sessions) && (
+            <div className="svc-meta-pills">
+              {service.procedureDetails.duration && (
+                <span className="svc-meta-pill">
+                  ⏱️ Duración: <strong>{service.procedureDetails.duration}</strong>
+                </span>
+              )}
+              {service.procedureDetails.sessions && (
+                <span className="svc-meta-pill">
+                  📅 Sesiones: <strong>{service.procedureDetails.sessions}</strong>
+                </span>
+              )}
+            </div>
+          )}
 
           {service.showPrice !== false &&
             (service.priceOptions.length > 0 ? (
@@ -271,11 +288,19 @@ export default async function ServicioDetallePage({
 
       <section className="section" style={{ paddingTop: "2.5rem" }}>
         <div className="container">
+          {service.procedureDetails?.overview && (
+            <div className="svc-overview-card reveal" data-effect="fade-up">
+              <span className="approach-step">Sobre el procedimiento</span>
+              <h2>¿En qué consiste {service.name}?</h2>
+              <p>{service.procedureDetails.overview}</p>
+            </div>
+          )}
+
           <div className="svc-detail-grid reveal" data-effect="fade-up">
             <article className="approach-card">
               <span className="approach-step">01 · Indicación</span>
               <h3>¿Para quién está indicado?</h3>
-              <p>{guidance.audience}</p>
+              <p>{service.procedureDetails?.audience || guidance.audience}</p>
             </article>
             <article className="approach-card">
               <span className="approach-step">02 · Criterio Médico</span>
@@ -285,9 +310,57 @@ export default async function ServicioDetallePage({
             <article className="approach-card">
               <span className="approach-step">03 · Seguimiento</span>
               <h3>Cuidados y control</h3>
-              <p>{guidance.followup}</p>
+              {service.procedureDetails?.aftercare &&
+              service.procedureDetails.aftercare.length > 0 ? (
+                <ul className="svc-aftercare-list">
+                  {service.procedureDetails.aftercare.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+              ) : (
+                <p>{guidance.followup}</p>
+              )}
             </article>
           </div>
+
+          {service.procedureDetails?.steps &&
+            service.procedureDetails.steps.length > 0 && (
+              <div className="svc-steps-block reveal" data-effect="fade-up">
+                <span className="section-eyebrow">Paso a paso</span>
+                <h2 className="section-title">
+                  ¿Cómo se realiza el <em>tratamiento</em>?
+                </h2>
+                <div className="svc-steps-grid">
+                  {service.procedureDetails.steps.map((step, i) => (
+                    <article key={step.title} className="svc-step-card">
+                      <span className="svc-step-num">
+                        {String(i + 1).padStart(2, "0")}
+                      </span>
+                      <h3>{step.title}</h3>
+                      <p>{step.detail}</p>
+                    </article>
+                  ))}
+                </div>
+              </div>
+            )}
+
+          {service.procedureDetails?.faqs &&
+            service.procedureDetails.faqs.length > 0 && (
+              <div className="svc-faqs-block reveal" data-effect="fade-up">
+                <span className="section-eyebrow">Dudas frecuentes</span>
+                <h2 className="section-title">
+                  Preguntas sobre <em>{service.name}</em>
+                </h2>
+                <div className="svc-faqs-list">
+                  {service.procedureDetails.faqs.map((faq) => (
+                    <details key={faq.question} className="svc-faq-item">
+                      <summary>{faq.question}</summary>
+                      <p>{faq.answer}</p>
+                    </details>
+                  ))}
+                </div>
+              </div>
+            )}
         </div>
       </section>
 

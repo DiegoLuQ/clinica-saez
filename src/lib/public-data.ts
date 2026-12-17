@@ -7,6 +7,26 @@ export interface PriceOption {
   price: number;
 }
 
+export interface ProcedureStep {
+  title: string;
+  detail: string;
+}
+
+export interface ProcedureFaq {
+  question: string;
+  answer: string;
+}
+
+export interface ProcedureDetails {
+  overview: string | null;
+  audience: string | null;
+  duration: string | null;
+  sessions: string | null;
+  aftercare: string[];
+  steps: ProcedureStep[];
+  faqs: ProcedureFaq[];
+}
+
 export interface PublicService {
   id: number;
   name: string;
@@ -20,7 +40,9 @@ export interface PublicService {
   imageUrl: string | null;
   seoTitle: string | null;
   metaDescription: string | null;
+  procedureDetails: ProcedureDetails | null;
   isStandardConsult: boolean;
+  isFeatured: boolean;
   showPrice: boolean;
 }
 
@@ -42,6 +64,52 @@ function parseHighlights(value: unknown): string[] {
   return value
     .filter((item): item is string => typeof item === "string" && item.trim().length > 0)
     .map((item) => item.trim());
+}
+
+function parseProcedureDetails(value: unknown): ProcedureDetails | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const obj = value as Record<string, unknown>;
+  const str = (k: string) =>
+    typeof obj[k] === "string" && (obj[k] as string).trim().length > 0
+      ? (obj[k] as string).trim()
+      : null;
+  const aftercare = Array.isArray(obj.aftercare)
+    ? obj.aftercare
+        .filter((x): x is string => typeof x === "string" && x.trim().length > 0)
+        .map((x) => x.trim())
+    : [];
+  const steps = Array.isArray(obj.steps)
+    ? obj.steps
+        .filter(
+          (x): x is { title: string; detail: string } =>
+            Boolean(x) &&
+            typeof x === "object" &&
+            typeof (x as { title?: unknown }).title === "string" &&
+            typeof (x as { detail?: unknown }).detail === "string"
+        )
+        .map((x) => ({ title: x.title.trim(), detail: x.detail.trim() }))
+    : [];
+  const faqs = Array.isArray(obj.faqs)
+    ? obj.faqs
+        .filter(
+          (x): x is { question: string; answer: string } =>
+            Boolean(x) &&
+            typeof x === "object" &&
+            typeof (x as { question?: unknown }).question === "string" &&
+            typeof (x as { answer?: unknown }).answer === "string"
+        )
+        .map((x) => ({ question: x.question.trim(), answer: x.answer.trim() }))
+    : [];
+
+  return {
+    overview: str("overview"),
+    audience: str("audience"),
+    duration: str("duration"),
+    sessions: str("sessions"),
+    aftercare,
+    steps,
+    faqs,
+  };
 }
 
 export const SERVICE_IMAGE_BY_SLUG: Record<string, string> = {
@@ -181,13 +249,15 @@ const FALLBACK_SERVICES: PublicService[] = (
     isStandardConsult: false,
   },
 ] as const
-).map((item) => ({
+).map((item, index) => ({
   ...item,
   priceOptions: [],
   highlights: [],
   imageUrl: SERVICE_IMAGE_BY_SLUG[item.slug] ?? null,
   seoTitle: null,
   metaDescription: null,
+  procedureDetails: null,
+  isFeatured: index < 8,
   showPrice: true,
 }));
 
@@ -210,7 +280,9 @@ export async function getPublicServices(): Promise<PublicService[]> {
         imageUrl: true,
         seoTitle: true,
         metaDescription: true,
+        procedureDetails: true,
         isStandardConsult: true,
+        isFeatured: true,
         showPrice: true,
       },
     });
@@ -228,7 +300,9 @@ export async function getPublicServices(): Promise<PublicService[]> {
       imageUrl: row.imageUrl || SERVICE_IMAGE_BY_SLUG[row.slug] || null,
       seoTitle: row.seoTitle,
       metaDescription: row.metaDescription,
+      procedureDetails: parseProcedureDetails(row.procedureDetails),
       isStandardConsult: row.isStandardConsult,
+      isFeatured: row.isFeatured,
       showPrice: row.showPrice,
     }));
   } catch {
@@ -244,14 +318,39 @@ export interface PublicCategory {
   id: number;
   slug: string;
   name: string;
+  description: string | null;
   sortOrder: number;
 }
 
 const FALLBACK_CATEGORIES: PublicCategory[] = [
-  { id: 1, slug: "clinica", name: "Dermatología Clínica", sortOrder: 1 },
-  { id: 2, slug: "estetica", name: "Estética Facial", sortOrder: 2 },
-  { id: 3, slug: "corporal", name: "Corporal & Ozono", sortOrder: 3 },
-  { id: 4, slug: "procedimientos", name: "Procedimientos Menores", sortOrder: 4 },
+  {
+    id: 1,
+    slug: "clinica",
+    name: "Dermatología Clínica",
+    description: "Diagnóstico y tratamiento médico para piel, cabello y uñas.",
+    sortOrder: 1,
+  },
+  {
+    id: 2,
+    slug: "estetica",
+    name: "Estética Facial",
+    description: "Rejuvenecimiento facial médico con resultados sutiles y naturales.",
+    sortOrder: 2,
+  },
+  {
+    id: 3,
+    slug: "corporal",
+    name: "Corporal & Ozono",
+    description: "Tratamientos corporales y terapias de regeneración celular.",
+    sortOrder: 3,
+  },
+  {
+    id: 4,
+    slug: "procedimientos",
+    name: "Procedimientos Menores",
+    description: "Procedimientos ambulatorios seguros y con enfoque estético.",
+    sortOrder: 4,
+  },
 ];
 
 export async function getPublicCategories(): Promise<PublicCategory[]> {
@@ -260,12 +359,18 @@ export async function getPublicCategories(): Promise<PublicCategory[]> {
     const rows = await prisma.serviceCategory.findMany({
       where: { active: true },
       orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
-      select: { id: true, slug: true, name: true, sortOrder: true },
+      select: { id: true, slug: true, name: true, description: true, sortOrder: true },
     });
     return rows.length > 0 ? rows : FALLBACK_CATEGORIES;
   } catch {
     return FALLBACK_CATEGORIES;
   }
+}
+
+export async function getFeaturedServices(): Promise<PublicService[]> {
+  const all = await getPublicServices();
+  const featured = all.filter((s) => s.isFeatured).slice(0, 8);
+  return featured.length > 0 ? featured : all.slice(0, 8);
 }
 
 export async function getPublicServiceBySlug(
