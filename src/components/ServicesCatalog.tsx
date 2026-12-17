@@ -193,7 +193,7 @@ export default function ServicesCatalog({
       </div>
 
       {!showServicesList ? (
-        <div className="svc-cat-cards-grid reveal" data-effect="fade-up">
+        <div className="svc-cat-cards-grid">
           {categoryList.map((cat) => {
             const count = categoryCounts[cat.slug] ?? 0;
             return (
@@ -259,7 +259,7 @@ export default function ServicesCatalog({
           </button>
         </div>
       ) : (
-        <div className="svc-ref-grid reveal" data-effect="fade-up">
+        <div className="svc-ref-grid">
           {visibleServices.map((service) => {
             const priceLabel =
               service.showPrice === false ? null : getPriceSummary(service);
