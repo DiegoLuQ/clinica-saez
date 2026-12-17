@@ -3,6 +3,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { getAdminSession } from "@/lib/auth";
 import { ensureInitialData } from "@/lib/bootstrap";
+import { SERVICE_IMAGE_BY_SLUG } from "@/lib/public-data";
 import { serviceBaseSchema } from "@/lib/service-validation";
 
 function toSlug(name: string): string {
@@ -36,7 +37,12 @@ export async function GET(req: Request) {
       orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
     });
 
-    return NextResponse.json({ services });
+    const enriched = services.map((s) => ({
+      ...s,
+      hasImage: Boolean(s.imageUrl || SERVICE_IMAGE_BY_SLUG[s.slug]),
+    }));
+
+    return NextResponse.json({ services: enriched });
   } catch (error) {
     console.error("Error en GET /api/services:", error);
     return NextResponse.json(

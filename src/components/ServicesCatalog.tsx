@@ -175,7 +175,7 @@ export default function ServicesCatalog({
           </button>
         </div>
       ) : (
-        <div className="treatments-grid reveal" data-effect="fade-up">
+        <div className="svc-ref-grid reveal" data-effect="fade-up">
           {visibleServices.map((service) => {
             const priceLabel =
               service.showPrice === false ? null : getPriceSummary(service);
@@ -186,105 +186,85 @@ export default function ServicesCatalog({
                 : (service.priceOptions ?? []).length;
 
             return (
-              <article
-                key={service.id}
-                className={
-                  service.imageUrl ? "featured-treatment-card" : "treatment-card"
-                }
-              >
-                {service.imageUrl ? (
-                  <>
-                    <div className="featured-treatment-media">
-                      <img
-                        src={service.imageUrl}
-                        alt={service.name}
-                        loading="lazy"
-                      />
-                    </div>
-                    <div className="featured-treatment-body">
-                      <div className="featured-treatment-badge" aria-hidden="true">
-                        <span style={{ fontSize: "1.05rem", lineHeight: 1 }}>
-                          {service.icon}
+              <article key={service.id} className="svc-ref-card">
+                <div
+                  className={`svc-ref-media ${
+                    service.imageUrl ? "" : "svc-ref-media-empty"
+                  }`}
+                >
+                  {service.imageUrl && (
+                    <img
+                      src={service.imageUrl}
+                      alt={service.name}
+                      loading="lazy"
+                    />
+                  )}
+                </div>
+
+                <div className="svc-ref-body">
+                  <div className="svc-ref-badge" aria-hidden="true">
+                    <span>{service.icon}</span>
+                  </div>
+
+                  <span className="svc-ref-cat">
+                    {categoryLabels[service.category] ?? service.category}
+                  </span>
+
+                  <h3 className="svc-ref-title">{service.name}</h3>
+
+                  {priceLabel && (
+                    <div className="service-price-row">
+                      <span className="service-price-pill">{priceLabel}</span>
+                      {optionsCount > 1 && (
+                        <span className="service-options-pill">
+                          {optionsCount} opciones
                         </span>
-                      </div>
-                      <span className="service-cat-tag">
-                        {categoryLabels[service.category] ?? service.category}
-                      </span>
-                      <h3>{service.name}</h3>
-                      {priceLabel && (
-                        <div className="service-price-row">
-                          <span className="service-price-pill">{priceLabel}</span>
-                          {optionsCount > 1 && (
-                            <span className="service-options-pill">
-                              {optionsCount} opciones
-                            </span>
-                          )}
-                        </div>
                       )}
-                      <p>{service.description}</p>
-                      {highlights.length > 0 && (
-                        <ul className="service-highlights-mini">
-                          {highlights.map((h) => (
-                            <li key={h}>{h}</li>
-                          ))}
-                        </ul>
-                      )}
-                      <div className="treatment-card-actions">
-                        <Link
-                          href={`/servicios/${service.slug}`}
-                          className="featured-treatment-btn"
-                        >
-                          <span>Ver ficha</span>
-                          <span aria-hidden="true">→</span>
-                        </Link>
-                        <Link
-                          href={`/contacto?tratamiento=${encodeURIComponent(service.name)}`}
-                          className="card-link card-link-muted"
-                          style={{ whiteSpace: "nowrap" }}
-                        >
-                          Agendar →
-                        </Link>
-                      </div>
                     </div>
-                  </>
-                ) : (
-                  <>
-                    <div className="treatment-icon">{service.icon}</div>
-                    <span className="service-cat-tag">
-                      {categoryLabels[service.category] ?? service.category}
-                    </span>
-                    <h3>{service.name}</h3>
-                    {priceLabel && (
-                      <div className="service-price-row">
-                        <span className="service-price-pill">{priceLabel}</span>
-                        {optionsCount > 1 && (
-                          <span className="service-options-pill">
-                            {optionsCount} opciones
+                  )}
+
+                  <p className="svc-ref-desc">{service.description}</p>
+
+                  {highlights.length > 0 && (
+                    <ul className="svc-ref-highlights">
+                      {highlights.map((h) => (
+                        <li key={h}>
+                          <span className="svc-ref-check" aria-hidden="true">
+                            ✓
                           </span>
-                        )}
-                      </div>
-                    )}
-                    <p>{service.description}</p>
-                    {highlights.length > 0 && (
-                      <ul className="service-highlights-mini">
-                        {highlights.map((h) => (
-                          <li key={h}>{h}</li>
-                        ))}
-                      </ul>
-                    )}
-                    <div className="treatment-card-actions">
-                      <Link href={`/servicios/${service.slug}`} className="card-link">
-                        Ver ficha →
-                      </Link>
-                      <Link
-                        href={`/contacto?tratamiento=${encodeURIComponent(service.name)}`}
-                        className="card-link card-link-muted"
+                          <span>{h}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+
+                  <div className="svc-ref-actions">
+                    <Link
+                      href={`/contacto?tratamiento=${encodeURIComponent(service.name)}`}
+                      className="svc-ref-cta"
+                    >
+                      <svg
+                        width="15"
+                        height="15"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.8"
+                        aria-hidden="true"
                       >
-                        Agendar →
-                      </Link>
-                    </div>
-                  </>
-                )}
+                        <rect x="3" y="4" width="18" height="18" rx="3" />
+                        <path d="M16 2v4M8 2v4M3 10h18" />
+                      </svg>
+                      <span>Agendar evaluación →</span>
+                    </Link>
+                    <Link
+                      href={`/servicios/${service.slug}`}
+                      className="svc-ref-more"
+                    >
+                      Conocer tratamiento
+                    </Link>
+                  </div>
+                </div>
               </article>
             );
           })}

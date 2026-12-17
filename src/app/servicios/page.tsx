@@ -206,8 +206,24 @@ export default async function ServiciosPage({
         </div>
       </section>
 
-      <section className="section treatments-section" style={{ paddingTop: "2.5rem" }}>
+      <section className="section treatments-section" style={{ paddingTop: "3.25rem" }}>
         <div className="container">
+          <div className="svc-catalog-header reveal" data-effect="fade-up">
+            <div className="svc-catalog-eyebrow">
+              <span />
+              <small>NUESTROS TRATAMIENTOS</small>
+              <span />
+            </div>
+            <h2 className="svc-catalog-title">
+              Tratamientos diseñados para tu bienestar.
+            </h2>
+            <p className="svc-catalog-sub">
+              Conoce nuestras alternativas de atención médica y encuentra el
+              tratamiento adecuado mediante una evaluación profesional
+              personalizada.
+            </p>
+          </div>
+
           <ServicesCatalog
             services={servicesWithImages}
             categories={categories}

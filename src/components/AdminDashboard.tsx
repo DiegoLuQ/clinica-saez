@@ -16,6 +16,7 @@ interface ServiceItem {
   description: string;
   price: number | null;
   imageUrl?: string | null;
+  hasImage?: boolean;
   seoTitle?: string | null;
   metaDescription?: string | null;
   isStandardConsult: boolean;
@@ -639,6 +640,24 @@ export default function AdminDashboard({
     }
   };
 
+  const handleBulkPriceVisibility = async (showPrice: boolean) => {
+    setStatusMsg(null);
+    const res = await fetch("/api/services/bulk-price", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ showPrice }),
+    });
+    if (res.ok) {
+      setStatusMsg({
+        type: "success",
+        text: showPrice
+          ? "Todos los precios quedaron visibles en la web."
+          : "Se ocultaron todos los precios en la web.",
+      });
+      await loadAll();
+    }
+  };
+
   const handleCreateCategory = async (e: FormEvent) => {
     e.preventDefault();
     setStatusMsg(null);
@@ -1138,7 +1157,33 @@ export default function AdminDashboard({
         {tab === "servicios" && (
           <div style={{ display: "grid", gap: "2rem" }}>
             <section className="contact-form-card">
-              <h3>Servicios y Precio de Consulta Estándar</h3>
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  flexWrap: "wrap",
+                  gap: "0.75rem",
+                }}
+              >
+                <h3 style={{ margin: 0 }}>Servicios y Precio de Consulta Estándar</h3>
+                <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-outline"
+                    onClick={() => handleBulkPriceVisibility(false)}
+                  >
+                    Ocultar todos los precios
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-outline"
+                    onClick={() => handleBulkPriceVisibility(true)}
+                  >
+                    Mostrar todos los precios
+                  </button>
+                </div>
+              </div>
               <div style={{ display: "grid", gap: "0.85rem", marginTop: "1rem" }}>
                 {services.map((s) => (
                   <div
@@ -1166,9 +1211,25 @@ export default function AdminDashboard({
                             background: "#c8a870",
                             padding: "2px 8px",
                             borderRadius: "99px",
+                            marginRight: "0.35rem",
                           }}
                         >
                           Consulta estándar
+                        </span>
+                      )}
+                      {!s.hasImage && !s.imageUrl && (
+                        <span
+                          style={{
+                            fontSize: "0.72rem",
+                            fontWeight: 600,
+                            background: "#fde8e8",
+                            color: "#9b1c1c",
+                            border: "1px solid #f8b4b4",
+                            padding: "2px 8px",
+                            borderRadius: "99px",
+                          }}
+                        >
+                          Falta imagen
                         </span>
                       )}
                       <div style={{ fontSize: "0.82rem", color: "#5b6659" }}>
