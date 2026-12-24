@@ -5870,3 +5870,339 @@ body.hero-revealed .hero-stagger:nth-child(5) {
         flex-wrap: wrap;
     }
 }
+
+/* Tabla limpia y moderna de Servicios en /cs-admin */
+.admin-svc-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 1rem;
+    padding-bottom: 1.1rem;
+    border-bottom: 1px solid rgba(56, 71, 53, 0.1);
+}
+
+.admin-svc-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    margin-top: 0.45rem;
+}
+
+.admin-stat-pill {
+    font-size: 0.76rem;
+    padding: 0.2rem 0.65rem;
+    border-radius: 999px;
+    background: #f2efe8;
+    color: #42503e;
+}
+
+.admin-stat-pill.is-gold {
+    background: rgba(200, 168, 112, 0.22);
+    color: #6b4f1b;
+}
+
+.admin-stat-pill.is-warn {
+    background: #fde8e8;
+    color: #9b1c1c;
+}
+
+.admin-svc-toolbar-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.admin-price-bulk-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.2rem 0.3rem 0.2rem 0.6rem;
+    border-radius: 999px;
+    border: 1px solid rgba(56, 71, 53, 0.18);
+    background: #faf8f3;
+    font-size: 0.75rem;
+    color: #5b6659;
+}
+
+.admin-price-bulk-group button {
+    border: none;
+    background: transparent;
+    color: #243022;
+    font-family: inherit;
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 0.3rem 0.55rem;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.admin-price-bulk-group button:hover {
+    background: rgba(56, 71, 53, 0.1);
+}
+
+.admin-svc-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.65rem;
+    margin: 1rem 0;
+}
+
+.admin-svc-search {
+    flex: 1 1 240px;
+    min-width: 200px;
+    padding: 0.55rem 0.85rem;
+    border-radius: 10px;
+    border: 1px solid rgba(56, 71, 53, 0.2);
+    background: #ffffff;
+    font-family: inherit;
+    font-size: 0.88rem;
+}
+
+.admin-svc-cat-select {
+    flex: 0 1 230px;
+    padding: 0.55rem 0.75rem;
+    border-radius: 10px;
+    border: 1px solid rgba(56, 71, 53, 0.2);
+    background: #ffffff;
+    font-family: inherit;
+    font-size: 0.88rem;
+}
+
+.admin-svc-quick-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+}
+
+.admin-chip-filter {
+    border: 1px solid rgba(56, 71, 53, 0.16);
+    background: #faf8f3;
+    color: #42503e;
+    font-family: inherit;
+    font-size: 0.78rem;
+    font-weight: 500;
+    padding: 0.42rem 0.75rem;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.18s ease;
+}
+
+.admin-chip-filter:hover {
+    border-color: rgba(56, 71, 53, 0.35);
+}
+
+.admin-chip-filter.active {
+    background: #2b3828;
+    border-color: #2b3828;
+    color: #ffffff;
+}
+
+.admin-svc-table-wrap {
+    overflow-x: auto;
+    border: 1px solid rgba(56, 71, 53, 0.14);
+    border-radius: 14px;
+    background: #ffffff;
+}
+
+.admin-svc-table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 820px;
+}
+
+.admin-svc-table thead th {
+    text-align: left;
+    font-size: 0.73rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #6b7669;
+    padding: 0.75rem 0.9rem;
+    background: #faf8f3;
+    border-bottom: 1px solid rgba(56, 71, 53, 0.12);
+    white-space: nowrap;
+}
+
+.admin-svc-table tbody td {
+    padding: 0.72rem 0.9rem;
+    border-bottom: 1px solid #f0ece3;
+    vertical-align: middle;
+}
+
+.admin-svc-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.admin-svc-table tbody tr:hover {
+    background: #fcfbf7;
+}
+
+.admin-svc-table tbody tr.is-inactive {
+    opacity: 0.62;
+}
+
+.admin-svc-cell-main {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    min-width: 240px;
+}
+
+.admin-svc-thumb {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background: #f3efe6;
+    border: 1px solid rgba(200, 168, 112, 0.28);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    flex-shrink: 0;
+    font-size: 1rem;
+}
+
+.admin-svc-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.admin-svc-cell-text {
+    min-width: 0;
+}
+
+.admin-svc-name-line {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    font-size: 0.9rem;
+    color: #243022;
+}
+
+.admin-svc-sub {
+    display: block;
+    font-size: 0.76rem;
+    color: #6b7669;
+    margin-top: 0.12rem;
+}
+
+.admin-svc-cat-badge {
+    display: inline-block;
+    font-size: 0.76rem;
+    padding: 0.22rem 0.6rem;
+    border-radius: 999px;
+    background: #f4f1ea;
+    color: #42503e;
+    white-space: nowrap;
+}
+
+.admin-svc-toggles {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    white-space: nowrap;
+}
+
+.admin-toggle-chip {
+    font-family: inherit;
+    font-size: 0.73rem;
+    font-weight: 600;
+    padding: 0.28rem 0.58rem;
+    border-radius: 999px;
+    border: 1px solid rgba(56, 71, 53, 0.2);
+    background: #ffffff;
+    color: #5b6659;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.admin-toggle-chip:hover {
+    border-color: #2b3828;
+}
+
+.admin-toggle-chip.is-featured {
+    background: #2b3828;
+    border-color: #2b3828;
+    color: #f3dcab;
+}
+
+.admin-toggle-chip.is-on {
+    background: #e8f3e9;
+    border-color: #b7d7ba;
+    color: #1f5c25;
+}
+
+.admin-toggle-chip.is-off {
+    background: #f6eaea;
+    border-color: #e4c1c1;
+    color: #842029;
+}
+
+.admin-svc-row-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.35rem;
+    white-space: nowrap;
+}
+
+.admin-action-btn {
+    font-family: inherit;
+    font-size: 0.76rem;
+    font-weight: 600;
+    padding: 0.36rem 0.7rem;
+    border-radius: 8px;
+    border: 1px solid rgba(56, 71, 53, 0.22);
+    background: #ffffff;
+    color: #243022;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.admin-action-btn:hover {
+    background: #f4f1ea;
+}
+
+.admin-action-btn.is-primary {
+    background: #2b3828;
+    border-color: #2b3828;
+    color: #ffffff;
+}
+
+.admin-action-btn.is-primary:hover {
+    background: #1d271b;
+}
+
+.admin-svc-empty {
+    text-align: center;
+    padding: 2.2rem 1rem;
+    border: 1px dashed rgba(56, 71, 53, 0.25);
+    border-radius: 14px;
+    display: grid;
+    justify-items: center;
+    gap: 0.75rem;
+}
+
+.admin-svc-pagination {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 1rem;
+    font-size: 0.84rem;
+    color: #5b6659;
+}
+
+.admin-svc-page-btns {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: #243022;
+}

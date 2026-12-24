@@ -208,9 +208,14 @@ export default function AdminDashboard({
   const [specImageUrl, setSpecImageUrl] = useState("");
   const [uploadingSpecImg, setUploadingSpecImg] = useState(false);
 
-  // Registros filters & pagination
+  // Services & Registros filters & pagination
   const [svcSearch, setSvcSearch] = useState("");
   const [svcFilterCat, setSvcFilterCat] = useState("todos");
+  const [svcQuickFilter, setSvcQuickFilter] = useState<
+    "todos" | "destacados" | "sin_imagen" | "ocultos"
+  >("todos");
+  const [svcPage, setSvcPage] = useState(1);
+  const SVC_PAGE_SIZE = 15;
   const [regSearch, setRegSearch] = useState("");
   const [regStatus, setRegStatus] = useState<"todos" | "pendiente" | "confirmada" | "cancelada">("todos");
   const [regDate, setRegDate] = useState("");
@@ -273,18 +278,50 @@ export default function AdminDashboard({
     }
   }, []);
 
+  const featuredCount = useMemo(
+    () => services.filter((x) => x.isFeatured).length,
+    [services]
+  );
+
+  const missingImageCount = useMemo(
+    () => services.filter((x) => !x.hasImage && !x.imageUrl).length,
+    [services]
+  );
+
+  const categoryNameBySlug = useMemo(() => {
+    const map: Record<string, string> = {};
+    for (const c of categories) map[c.slug] = c.name;
+    return map;
+  }, [categories]);
+
   const filteredAdminServices = useMemo(() => {
     const q = svcSearch.trim().toLowerCase();
     return services.filter((s) => {
       if (svcFilterCat !== "todos" && s.category !== svcFilterCat) return false;
+      if (svcQuickFilter === "destacados" && !s.isFeatured) return false;
+      if (svcQuickFilter === "sin_imagen" && (s.hasImage || s.imageUrl)) return false;
+      if (svcQuickFilter === "ocultos" && s.active) return false;
       if (!q) return true;
       return (
         s.name.toLowerCase().includes(q) ||
+        String(s.id) === q ||
+        `#${s.id}` === q ||
         s.category.toLowerCase().includes(q) ||
+        (categoryNameBySlug[s.category] || "").toLowerCase().includes(q) ||
         (s.specialist?.name || "").toLowerCase().includes(q)
       );
     });
-  }, [services, svcSearch, svcFilterCat]);
+  }, [services, svcSearch, svcFilterCat, svcQuickFilter, categoryNameBySlug]);
+
+  const totalSvcPages = Math.max(
+    1,
+    Math.ceil(filteredAdminServices.length / SVC_PAGE_SIZE)
+  );
+  const safeSvcPage = Math.min(svcPage, totalSvcPages);
+  const paginatedAdminServices = useMemo(() => {
+    const start = (safeSvcPage - 1) * SVC_PAGE_SIZE;
+    return filteredAdminServices.slice(start, start + SVC_PAGE_SIZE);
+  }, [filteredAdminServices, safeSvcPage]);
 
   const filteredSubmissions = useMemo(() => {
     const q = regSearch.trim().toLowerCase();
@@ -1602,43 +1639,41 @@ export default function AdminDashboard({
         )}
 
         {tab === "servicios" && (
-          <div style={{ display: "grid", gap: "2rem" }}>
-            <section className="contact-form-card">
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  flexWrap: "wrap",
-                  gap: "0.75rem",
-                }}
-              >
+          <div style={{ display: "grid", gap: "1.75rem" }}>
+            <section className="contact-form-card admin-svc-panel">
+              <div className="admin-svc-header">
                 <div>
-                  <h3 style={{ margin: 0 }}>Servicios y Precio de Consulta Estándar</h3>
-                  <div style={{ fontSize: "0.82rem", color: "#5b6659", marginTop: "0.2rem" }}>
-                    Tratamientos Destacados en Home:{" "}
-                    <strong>
-                      {services.filter((x) => x.isFeatured).length} / 8
-                    </strong>
+                  <h3 style={{ margin: 0 }}>Servicios y Precios</h3>
+                  <div className="admin-svc-stats">
+                    <span className="admin-stat-pill">
+                      <strong>{services.length}</strong> servicios
+                    </span>
+                    <span className="admin-stat-pill is-gold">
+                      ★ <strong>{featuredCount} / 8</strong> destacados
+                    </span>
+                    {missingImageCount > 0 && (
+                      <span className="admin-stat-pill is-warn">
+                        <strong>{missingImageCount}</strong> sin imagen
+                      </span>
+                    )}
                   </div>
                 </div>
-                <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
-                  <button
-                    type="button"
-                    className="btn btn-sm btn-outline"
-                    onClick={() => {
-                      const firstCat = categories[0]?.slug || "clinica";
-                      setTemplateCatSlug(firstCat);
-                      setJsonText(buildServiceTemplate(firstCat));
-                      setJsonError(null);
-                      setJsonModalMode("template");
-                    }}
-                  >
-                    Copiar plantilla JSON
-                  </button>
+
+                <div className="admin-svc-toolbar-actions">
                   <button
                     type="button"
                     className="btn btn-sm btn-primary"
+                    onClick={() =>
+                      document
+                        .getElementById("service-form-section")
+                        ?.scrollIntoView({ behavior: "smooth", block: "start" })
+                    }
+                  >
+                    + Nuevo servicio
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-outline"
                     onClick={() => {
                       setJsonText("");
                       setJsonError(null);
@@ -1650,38 +1685,52 @@ export default function AdminDashboard({
                   <button
                     type="button"
                     className="btn btn-sm btn-outline"
-                    onClick={() => handleBulkPriceVisibility(false)}
+                    onClick={() => {
+                      const firstCat = categories[0]?.slug || "clinica";
+                      setTemplateCatSlug(firstCat);
+                      setJsonText(buildServiceTemplate(firstCat));
+                      setJsonError(null);
+                      setJsonModalMode("template");
+                    }}
                   >
-                    Ocultar todos los precios
+                    Plantilla JSON
                   </button>
-                  <button
-                    type="button"
-                    className="btn btn-sm btn-outline"
-                    onClick={() => handleBulkPriceVisibility(true)}
-                  >
-                    Mostrar todos los precios
-                  </button>
+                  <div className="admin-price-bulk-group" role="group" aria-label="Visibilidad global de precios">
+                    <span>Precios:</span>
+                    <button
+                      type="button"
+                      onClick={() => handleBulkPriceVisibility(true)}
+                    >
+                      Mostrar todos
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleBulkPriceVisibility(false)}
+                    >
+                      Ocultar todos
+                    </button>
+                  </div>
                 </div>
               </div>
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
-                  gap: "0.75rem",
-                  marginTop: "1rem",
-                }}
-              >
+
+              <div className="admin-svc-filters">
                 <input
                   type="search"
-                  placeholder="Buscar servicio o especialista..."
+                  placeholder="Buscar por nombre, #ID o especialista..."
                   value={svcSearch}
-                  onChange={(e) => setSvcSearch(e.target.value)}
-                  style={{ padding: "0.5rem 0.75rem" }}
+                  onChange={(e) => {
+                    setSvcSearch(e.target.value);
+                    setSvcPage(1);
+                  }}
+                  className="admin-svc-search"
                 />
                 <select
                   value={svcFilterCat}
-                  onChange={(e) => setSvcFilterCat(e.target.value)}
-                  style={{ padding: "0.5rem 0.75rem" }}
+                  onChange={(e) => {
+                    setSvcFilterCat(e.target.value);
+                    setSvcPage(1);
+                  }}
+                  className="admin-svc-cat-select"
                 >
                   <option value="todos">Todas las categorías ({services.length})</option>
                   {categories.map((c) => (
@@ -1690,78 +1739,191 @@ export default function AdminDashboard({
                     </option>
                   ))}
                 </select>
+                <div className="admin-svc-quick-pills" role="group" aria-label="Filtros rápidos">
+                  {(
+                    [
+                      ["todos", "Todos"],
+                      ["destacados", `Destacados (${featuredCount})`],
+                      ["sin_imagen", `Sin imagen (${missingImageCount})`],
+                      ["ocultos", "Ocultos"],
+                    ] as const
+                  ).map(([key, label]) => (
+                    <button
+                      key={key}
+                      type="button"
+                      className={`admin-chip-filter ${svcQuickFilter === key ? "active" : ""}`}
+                      onClick={() => {
+                        setSvcQuickFilter(key);
+                        setSvcPage(1);
+                      }}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
               </div>
 
-              <div style={{ display: "grid", gap: "0.65rem", marginTop: "1rem" }}>
-                {filteredAdminServices.map((s) => (
-                  <div key={s.id} className="admin-service-row">
-                    <div className="admin-service-info">
-                      <div className="admin-service-title-line">
-                        <strong>
-                          {s.icon} {s.name}
-                        </strong>
-                        {s.isStandardConsult && (
-                          <span className="admin-badge-gold">Consulta estándar</span>
-                        )}
-                        {!s.hasImage && !s.imageUrl && (
-                          <span className="admin-badge-warn">Falta imagen</span>
-                        )}
-                      </div>
-                      <div className="admin-service-meta">
-                        #{s.id} · {s.category} · {s.active ? "Visible" : "Oculto"} ·{" "}
-                        {s.showPrice === false ? "Precio oculto" : "Precio visible"}
-                        {s.specialist ? ` · ${s.specialist.name}` : ""}
-                      </div>
-                    </div>
-                    <div className="admin-service-actions">
-                      <input
-                        type="number"
-                        defaultValue={s.price ?? ""}
-                        placeholder="Precio CLP"
-                        className="admin-price-input"
-                        onBlur={(e) => handleUpdateServicePrice(s, e.target.value)}
-                      />
-                      <button
-                        type="button"
-                        className={`btn btn-sm ${s.isFeatured ? "btn-primary" : "btn-outline"}`}
-                        onClick={() => handleToggleFeatured(s)}
-                        title="Destacar en Home (máximo 8)"
-                      >
-                        {s.isFeatured ? "★ Destacado" : "☆ Destacar"}
-                      </button>
+              {filteredAdminServices.length === 0 ? (
+                <div className="admin-svc-empty">
+                  <p>No hay servicios que coincidan con los filtros seleccionados.</p>
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-outline"
+                    onClick={() => {
+                      setSvcSearch("");
+                      setSvcFilterCat("todos");
+                      setSvcQuickFilter("todos");
+                      setSvcPage(1);
+                    }}
+                  >
+                    Limpiar filtros
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <div className="admin-svc-table-wrap">
+                    <table className="admin-svc-table">
+                      <thead>
+                        <tr>
+                          <th>Servicio</th>
+                          <th>Categoría</th>
+                          <th>Precio (CLP)</th>
+                          <th>Visibilidad</th>
+                          <th style={{ textAlign: "right" }}>Acciones</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {paginatedAdminServices.map((s) => {
+                          const catLabel = categoryNameBySlug[s.category] || s.category;
+                          const hasImg = Boolean(s.hasImage || s.imageUrl);
+                          return (
+                            <tr
+                              key={s.id}
+                              className={!s.active ? "is-inactive" : undefined}
+                            >
+                              <td>
+                                <div className="admin-svc-cell-main">
+                                  <div className="admin-svc-thumb" aria-hidden={!s.imageUrl}>
+                                    {s.imageUrl ? (
+                                      <img src={s.imageUrl} alt={s.name} />
+                                    ) : (
+                                      <span>{s.icon}</span>
+                                    )}
+                                  </div>
+                                  <div className="admin-svc-cell-text">
+                                    <div className="admin-svc-name-line">
+                                      <strong>{s.name}</strong>
+                                      {s.isStandardConsult && (
+                                        <span className="admin-badge-gold">Estándar</span>
+                                      )}
+                                      {!hasImg && (
+                                        <span className="admin-badge-warn">Sin imagen</span>
+                                      )}
+                                    </div>
+                                    <span className="admin-svc-sub">
+                                      #{s.id}
+                                      {s.specialist ? ` · ${s.specialist.name}` : ""}
+                                    </span>
+                                  </div>
+                                </div>
+                              </td>
+                              <td>
+                                <span className="admin-svc-cat-badge">{catLabel}</span>
+                              </td>
+                              <td>
+                                <input
+                                  type="number"
+                                  defaultValue={s.price ?? ""}
+                                  placeholder="—"
+                                  className="admin-price-input"
+                                  aria-label={`Precio de ${s.name}`}
+                                  onBlur={(e) => handleUpdateServicePrice(s, e.target.value)}
+                                />
+                              </td>
+                              <td>
+                                <div className="admin-svc-toggles">
+                                  <button
+                                    type="button"
+                                    className={`admin-toggle-chip ${s.isFeatured ? "is-featured" : ""}`}
+                                    onClick={() => handleToggleFeatured(s)}
+                                    title="Destacar en Home (máximo 8)"
+                                  >
+                                    {s.isFeatured ? "★ Dest." : "☆ Dest."}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className={`admin-toggle-chip ${s.showPrice !== false ? "is-on" : ""}`}
+                                    onClick={() => handleToggleServicePrice(s)}
+                                    title="Mostrar u ocultar precio en la web"
+                                  >
+                                    {s.showPrice !== false ? "$ Visible" : "$ Oculto"}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className={`admin-toggle-chip ${s.active ? "is-on" : "is-off"}`}
+                                    onClick={() => handleToggleService(s)}
+                                    title="Activar u ocultar servicio en la web"
+                                  >
+                                    {s.active ? "Activo" : "Oculto"}
+                                  </button>
+                                </div>
+                              </td>
+                              <td>
+                                <div className="admin-svc-row-actions">
+                                  <button
+                                    type="button"
+                                    className="admin-action-btn is-primary"
+                                    onClick={() => handleStartEditService(s)}
+                                  >
+                                    Editar
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="admin-action-btn"
+                                    onClick={() => handleCopyServiceJson(s)}
+                                    title="Copiar JSON con ID"
+                                  >
+                                    JSON
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <div className="admin-svc-pagination">
+                    <span>
+                      Mostrando {(safeSvcPage - 1) * SVC_PAGE_SIZE + 1}–
+                      {Math.min(safeSvcPage * SVC_PAGE_SIZE, filteredAdminServices.length)} de{" "}
+                      {filteredAdminServices.length} servicios
+                    </span>
+                    <div className="admin-svc-page-btns">
                       <button
                         type="button"
                         className="btn btn-sm btn-outline"
-                        onClick={() => handleCopyServiceJson(s)}
-                        title="Copiar JSON con ID"
+                        disabled={safeSvcPage <= 1}
+                        onClick={() => setSvcPage((p) => Math.max(1, p - 1))}
                       >
-                        Copiar JSON
+                        ← Anterior
                       </button>
+                      <strong>
+                        Página {safeSvcPage} de {totalSvcPages}
+                      </strong>
                       <button
                         type="button"
                         className="btn btn-sm btn-outline"
-                        onClick={() => handleToggleServicePrice(s)}
+                        disabled={safeSvcPage >= totalSvcPages}
+                        onClick={() => setSvcPage((p) => Math.min(totalSvcPages, p + 1))}
                       >
-                        {s.showPrice === false ? "Mostrar precio" : "Ocultar precio"}
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-sm btn-outline"
-                        onClick={() => handleStartEditService(s)}
-                      >
-                        Editar
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-sm btn-outline"
-                        onClick={() => handleToggleService(s)}
-                      >
-                        {s.active ? "Ocultar" : "Activar"}
+                        Siguiente →
                       </button>
                     </div>
                   </div>
-                ))}
-              </div>
+                </>
+              )}
             </section>
 
             <section id="service-form-section" className="contact-form-card">
