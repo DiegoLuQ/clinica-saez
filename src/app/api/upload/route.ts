@@ -63,12 +63,12 @@ export async function POST(req: Request) {
       );
     }
 
-    // Comprimir, redimensionar a máx 1200x900 y convertir siempre a WebP
+    // Comprimir, redimensionar a máx 1200x1200 (respeta 3:4, 4:3, 16:9) y convertir siempre a WebP
     const webpBuffer = await sharp(inputBuffer)
       .rotate()
       .resize({
         width: 1200,
-        height: 900,
+        height: 1200,
         fit: "inside",
         withoutEnlargement: true,
       })
