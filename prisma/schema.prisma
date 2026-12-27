@@ -20,6 +20,7 @@ model ServiceCategory {
   slug        String   @unique @db.VarChar(50)
   name        String   @db.VarChar(100)
   description String?  @db.Text
+  imageUrl    String?  @db.VarChar(500)
   sortOrder   Int      @default(0)
   active      Boolean  @default(true)
   createdAt   DateTime @default(now())

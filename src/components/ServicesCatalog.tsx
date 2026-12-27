@@ -64,6 +64,7 @@ export default function ServicesCatalog({
         slug: f.key,
         name: f.label,
         description: null,
+        imageUrl: null,
         sortOrder: idx + 1,
       }));
     }
@@ -200,20 +201,27 @@ export default function ServicesCatalog({
               <button
                 key={cat.slug}
                 type="button"
-                className="svc-cat-card"
+                className={`svc-cat-card ${cat.imageUrl ? "has-image" : ""}`}
                 onClick={() => handleFilterChange(cat.slug)}
               >
-                <div className="svc-cat-card-top">
-                  <span className="svc-cat-card-count">
-                    {count} {count === 1 ? "tratamiento" : "tratamientos"}
-                  </span>
+                {cat.imageUrl && (
+                  <div className="svc-cat-card-media">
+                    <img src={cat.imageUrl} alt={cat.name} loading="lazy" />
+                  </div>
+                )}
+                <div className="svc-cat-card-content">
+                  <div className="svc-cat-card-top">
+                    <span className="svc-cat-card-count">
+                      {count} {count === 1 ? "tratamiento" : "tratamientos"}
+                    </span>
+                  </div>
+                  <h3>{cat.name}</h3>
+                  <p>
+                    {cat.description ||
+                      "Explora los procedimientos y evaluaciones médicas disponibles en esta especialidad."}
+                  </p>
+                  <span className="svc-cat-card-link">Ver tratamientos →</span>
                 </div>
-                <h3>{cat.name}</h3>
-                <p>
-                  {cat.description ||
-                    "Explora los procedimientos y evaluaciones médicas disponibles en esta especialidad."}
-                </p>
-                <span className="svc-cat-card-link">Ver tratamientos →</span>
               </button>
             );
           })}

@@ -2,6 +2,7 @@
 
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import ImageCropModal from "./ImageCropModal";
 
 interface AdminUser {
   id: number;
@@ -16,6 +17,7 @@ interface ServiceItem {
   description: string;
   price: number | null;
   imageUrl?: string | null;
+  effectiveImageUrl?: string | null;
   hasImage?: boolean;
   seoTitle?: string | null;
   metaDescription?: string | null;
@@ -45,6 +47,7 @@ interface CategoryItem {
   slug: string;
   name: string;
   description?: string | null;
+  imageUrl?: string | null;
   sortOrder: number;
   active: boolean;
 }
@@ -172,8 +175,9 @@ export default function AdminDashboard({
   const [svcMetaDesc, setSvcMetaDesc] = useState("");
   const [uploadingSvcImg, setUploadingSvcImg] = useState(false);
 
-  // Edit / JSON Modal (json-copy-paste-crud)
+  // Edit / JSON / Categories Modals (json-copy-paste-crud)
   const [editModalOpen, setEditModalOpen] = useState(false);
+  const [categoriesModalOpen, setCategoriesModalOpen] = useState(false);
   const [editModalTab, setEditModalTab] = useState<"form" | "ficha" | "json">("form");
   const [jsonModalMode, setJsonModalMode] = useState<"paste" | "template" | null>(null);
   const [jsonText, setJsonText] = useState("");
@@ -194,9 +198,14 @@ export default function AdminDashboard({
   const [svcAftercareText, setSvcAftercareText] = useState("");
   const [svcFaqs, setSvcFaqs] = useState<Array<{ question: string; answer: string }>>([]);
 
-  // New Category form
+  // Category create/edit form
+  const [editingCatId, setEditingCatId] = useState<number | null>(null);
   const [catName, setCatName] = useState("");
   const [catDesc, setCatDesc] = useState("");
+  const [catImageUrl, setCatImageUrl] = useState("");
+  const [catSortOrder, setCatSortOrder] = useState("0");
+  const [uploadingCatImg, setUploadingCatImg] = useState(false);
+  const [cropCatFile, setCropCatFile] = useState<File | null>(null);
 
   // Specialist form
   const [editingSpecId, setEditingSpecId] = useState<number | null>(null);
@@ -212,7 +221,7 @@ export default function AdminDashboard({
   const [svcSearch, setSvcSearch] = useState("");
   const [svcFilterCat, setSvcFilterCat] = useState("todos");
   const [svcQuickFilter, setSvcQuickFilter] = useState<
-    "todos" | "destacados" | "sin_imagen" | "ocultos"
+    "todos" | "activos" | "ocultos" | "destacados" | "sin_imagen"
   >("todos");
   const [svcPage, setSvcPage] = useState(1);
   const SVC_PAGE_SIZE = 15;
@@ -288,6 +297,21 @@ export default function AdminDashboard({
     [services]
   );
 
+  const visiblePricesCount = useMemo(
+    () => services.filter((x) => x.showPrice !== false).length,
+    [services]
+  );
+
+  const activeServicesCount = useMemo(
+    () => services.filter((x) => x.active).length,
+    [services]
+  );
+
+  const hiddenServicesCount = useMemo(
+    () => services.filter((x) => !x.active).length,
+    [services]
+  );
+
   const categoryNameBySlug = useMemo(() => {
     const map: Record<string, string> = {};
     for (const c of categories) map[c.slug] = c.name;
@@ -300,6 +324,7 @@ export default function AdminDashboard({
       if (svcFilterCat !== "todos" && s.category !== svcFilterCat) return false;
       if (svcQuickFilter === "destacados" && !s.isFeatured) return false;
       if (svcQuickFilter === "sin_imagen" && (s.hasImage || s.imageUrl)) return false;
+      if (svcQuickFilter === "activos" && !s.active) return false;
       if (svcQuickFilter === "ocultos" && s.active) return false;
       if (!q) return true;
       return (
@@ -1122,41 +1147,87 @@ export default function AdminDashboard({
     await loadAll();
   };
 
-  const handleCreateCategory = async (e: FormEvent) => {
-    e.preventDefault();
-    setStatusMsg(null);
-    const res = await fetch("/api/categories", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        name: catName,
-        description: catDesc.trim() || null,
-      }),
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      setStatusMsg({ type: "error", text: data.error || "Error al crear categoría." });
-      return;
-    }
+  const resetCategoryForm = () => {
+    setEditingCatId(null);
     setCatName("");
     setCatDesc("");
-    setStatusMsg({ type: "success", text: "Categoría agregada." });
-    await loadAll();
+    setCatImageUrl("");
+    setCatSortOrder("0");
   };
 
-  const handleUpdateCategoryDesc = async (cat: CategoryItem, newDesc: string) => {
-    const res = await fetch(`/api/categories/${cat.id}`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ description: newDesc.trim() || null }),
-    });
-    if (res.ok) {
-      setStatusMsg({
-        type: "success",
-        text: `Descripción actualizada para "${cat.name}".`,
-      });
-      await loadAll();
+  const startEditCategory = (cat: CategoryItem) => {
+    setEditingCatId(cat.id);
+    setCatName(cat.name);
+    setCatDesc(cat.description || "");
+    setCatImageUrl(cat.imageUrl || "");
+    setCatSortOrder(String(cat.sortOrder ?? 0));
+  };
+
+  const handleUploadCategoryImage = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    e.target.value = "";
+    setCropCatFile(file);
+  };
+
+  const uploadCroppedCategoryImage = async (croppedFile: File) => {
+    setCropCatFile(null);
+    setUploadingCatImg(true);
+    setStatusMsg(null);
+    try {
+      const fd = new FormData();
+      fd.append("file", croppedFile);
+      const res = await fetch("/api/upload", { method: "POST", body: fd });
+      const data = await res.json();
+      if (!res.ok) {
+        setStatusMsg({ type: "error", text: data.error || "Error al subir imagen." });
+      } else if (data.url) {
+        setCatImageUrl(data.url);
+        setStatusMsg({
+          type: "success",
+          text: "Imagen recortada (960×600) y optimizada a WebP.",
+        });
+      }
+    } catch {
+      setStatusMsg({ type: "error", text: "Error de conexión al subir imagen." });
+    } finally {
+      setUploadingCatImg(false);
     }
+  };
+
+  const handleSaveCategory = async (e: FormEvent) => {
+    e.preventDefault();
+    setStatusMsg(null);
+    const parsedOrder = Number.parseInt(catSortOrder, 10);
+    const payload = {
+      name: catName.trim(),
+      description: catDesc.trim() || null,
+      imageUrl: catImageUrl.trim() || null,
+      sortOrder: Number.isFinite(parsedOrder) && parsedOrder >= 0 ? parsedOrder : 0,
+    };
+    const isEditing = editingCatId !== null;
+    const res = await fetch(
+      isEditing ? `/api/categories/${editingCatId}` : "/api/categories",
+      {
+        method: isEditing ? "PUT" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      }
+    );
+    const data = await res.json();
+    if (!res.ok) {
+      setStatusMsg({
+        type: "error",
+        text: data.error || (isEditing ? "Error al actualizar categoría." : "Error al crear categoría."),
+      });
+      return;
+    }
+    resetCategoryForm();
+    setStatusMsg({
+      type: "success",
+      text: isEditing ? "Categoría actualizada." : "Categoría agregada.",
+    });
+    await loadAll();
   };
 
   const handleToggleCategory = async (cat: CategoryItem) => {
@@ -1171,6 +1242,7 @@ export default function AdminDashboard({
   const handleDeleteCategory = async (cat: CategoryItem) => {
     const res = await fetch(`/api/categories/${cat.id}`, { method: "DELETE" });
     if (res.ok) {
+      if (editingCatId === cat.id) resetCategoryForm();
       setStatusMsg({ type: "success", text: `Categoría "${cat.name}" eliminada.` });
       await loadAll();
     }
@@ -1642,34 +1714,31 @@ export default function AdminDashboard({
           <div style={{ display: "grid", gap: "1.75rem" }}>
             <section className="contact-form-card admin-svc-panel">
               <div className="admin-svc-header">
-                <div>
-                  <h3 style={{ margin: 0 }}>Servicios y Precios</h3>
-                  <div className="admin-svc-stats">
-                    <span className="admin-stat-pill">
-                      <strong>{services.length}</strong> servicios
-                    </span>
-                    <span className="admin-stat-pill is-gold">
-                      ★ <strong>{featuredCount} / 8</strong> destacados
-                    </span>
-                    {missingImageCount > 0 && (
-                      <span className="admin-stat-pill is-warn">
-                        <strong>{missingImageCount}</strong> sin imagen
-                      </span>
-                    )}
-                  </div>
+                <div className="admin-svc-title-block">
+                  <h3>Servicios y Precios</h3>
+                  <p>
+                    Administra el catálogo, visibilidad de precios, destacados y fichas médicas desde un solo lugar.
+                  </p>
                 </div>
 
                 <div className="admin-svc-toolbar-actions">
                   <button
                     type="button"
                     className="btn btn-sm btn-primary"
-                    onClick={() =>
-                      document
-                        .getElementById("service-form-section")
-                        ?.scrollIntoView({ behavior: "smooth", block: "start" })
-                    }
+                    onClick={() => {
+                      resetServiceForm();
+                      setEditModalTab("form");
+                      setEditModalOpen(true);
+                    }}
                   >
                     + Nuevo servicio
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-outline"
+                    onClick={() => setCategoriesModalOpen(true)}
+                  >
+                    Categorías ({categories.length})
                   </button>
                   <button
                     type="button"
@@ -1695,18 +1764,62 @@ export default function AdminDashboard({
                   >
                     Plantilla JSON
                   </button>
-                  <div className="admin-price-bulk-group" role="group" aria-label="Visibilidad global de precios">
-                    <span>Precios:</span>
-                    <button
-                      type="button"
-                      onClick={() => handleBulkPriceVisibility(true)}
-                    >
+                </div>
+              </div>
+
+              <div className="admin-svc-kpis">
+                <button
+                  type="button"
+                  className={`admin-kpi-card ${svcQuickFilter === "todos" ? "is-active" : ""}`}
+                  onClick={() => {
+                    setSvcQuickFilter("todos");
+                    setSvcPage(1);
+                  }}
+                >
+                  <span className="admin-kpi-label">Total servicios</span>
+                  <strong className="admin-kpi-value">{services.length}</strong>
+                  <span className="admin-kpi-hint">Ver catálogo completo</span>
+                </button>
+
+                <button
+                  type="button"
+                  className={`admin-kpi-card ${svcQuickFilter === "destacados" ? "is-active" : ""}`}
+                  onClick={() => {
+                    setSvcQuickFilter("destacados");
+                    setSvcPage(1);
+                  }}
+                >
+                  <span className="admin-kpi-label">★ Destacados Home</span>
+                  <strong className="admin-kpi-value is-gold">{featuredCount} / 8</strong>
+                  <span className="admin-kpi-hint">Visibles en portada</span>
+                </button>
+
+                <button
+                  type="button"
+                  className={`admin-kpi-card ${svcQuickFilter === "sin_imagen" ? "is-active" : ""}`}
+                  onClick={() => {
+                    setSvcQuickFilter("sin_imagen");
+                    setSvcPage(1);
+                  }}
+                >
+                  <span className="admin-kpi-label">Sin imagen</span>
+                  <strong className={`admin-kpi-value ${missingImageCount > 0 ? "is-warn" : ""}`}>
+                    {missingImageCount}
+                  </strong>
+                  <span className="admin-kpi-hint">Pendientes de foto 3:4</span>
+                </button>
+
+                <div className="admin-kpi-card is-static">
+                  <span className="admin-kpi-label">Precios visibles</span>
+                  <strong className="admin-kpi-value">
+                    {visiblePricesCount} / {services.length}
+                  </strong>
+                  <div className="admin-kpi-inline-actions">
+                    <button type="button" onClick={() => handleBulkPriceVisibility(true)}>
                       Mostrar todos
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => handleBulkPriceVisibility(false)}
-                    >
+                    <span>·</span>
+                    <button type="button" onClick={() => handleBulkPriceVisibility(false)}>
                       Ocultar todos
                     </button>
                   </div>
@@ -1743,9 +1856,10 @@ export default function AdminDashboard({
                   {(
                     [
                       ["todos", "Todos"],
+                      ["activos", `Activos (${activeServicesCount})`],
+                      ["ocultos", `Ocultos (${hiddenServicesCount})`],
                       ["destacados", `Destacados (${featuredCount})`],
                       ["sin_imagen", `Sin imagen (${missingImageCount})`],
-                      ["ocultos", "Ocultos"],
                     ] as const
                   ).map(([key, label]) => (
                     <button
@@ -1803,9 +1917,12 @@ export default function AdminDashboard({
                             >
                               <td>
                                 <div className="admin-svc-cell-main">
-                                  <div className="admin-svc-thumb" aria-hidden={!s.imageUrl}>
-                                    {s.imageUrl ? (
-                                      <img src={s.imageUrl} alt={s.name} />
+                                  <div className="admin-svc-thumb" aria-hidden={!s.effectiveImageUrl && !s.imageUrl}>
+                                    {s.imageUrl || s.effectiveImageUrl ? (
+                                      <img
+                                        src={s.imageUrl || s.effectiveImageUrl || ""}
+                                        alt={s.name}
+                                      />
                                     ) : (
                                       <span>{s.icon}</span>
                                     )}
@@ -1924,249 +2041,6 @@ export default function AdminDashboard({
                   </div>
                 </>
               )}
-            </section>
-
-            <section id="service-form-section" className="contact-form-card">
-              <h3>
-                {editingServiceId !== null
-                  ? "Editar servicio"
-                  : "Agregar nuevo servicio"}
-              </h3>
-              <form onSubmit={handleCreateService}>
-                <div className="form-group">
-                  <label style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                    <span>Nombre del servicio</span>
-                    <small style={{ fontWeight: 400, color: "#5b6659" }}>
-                      {svcName.length} / 180 caracteres
-                    </small>
-                  </label>
-                  <input
-                    type="text"
-                    value={svcName}
-                    onChange={(e) => setSvcName(e.target.value)}
-                    maxLength={180}
-                    required
-                  />
-                </div>
-                <div className="form-group">
-                  <label>Categoría</label>
-                  <select
-                    value={svcCategory}
-                    onChange={(e) => setSvcCategory(e.target.value)}
-                  >
-                    {categories.length > 0 ? (
-                      categories.map((c) => (
-                        <option key={c.id} value={c.slug}>
-                          {c.name}
-                        </option>
-                      ))
-                    ) : (
-                      <>
-                        <option value="clinica">Dermatología Clínica</option>
-                        <option value="estetica">Estética Facial</option>
-                        <option value="corporal">Corporal &amp; Ozono</option>
-                        <option value="procedimientos">Procedimientos Menores</option>
-                      </>
-                    )}
-                  </select>
-                </div>
-                <div className="form-group">
-                  <label>Especialista asignado (opcional)</label>
-                  <select
-                    value={svcSpecialistId}
-                    onChange={(e) => setSvcSpecialistId(e.target.value)}
-                  >
-                    <option value="">Sin especialista asignado</option>
-                    {specialists.map((sp) => (
-                      <option key={sp.id} value={String(sp.id)}>
-                        {sp.name} — {sp.specialty}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div className="form-group">
-                  <label>Precio CLP (opcional)</label>
-                  <input
-                    type="number"
-                    value={svcPrice}
-                    onChange={(e) => setSvcPrice(e.target.value)}
-                  />
-                </div>
-                <div className="form-group">
-                  <label style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                    <span>Descripción</span>
-                    <small style={{ fontWeight: 400, color: "#5b6659" }}>
-                      {svcDesc.length} / 1000 caracteres
-                    </small>
-                  </label>
-                  <textarea
-                    rows={2}
-                    value={svcDesc}
-                    onChange={(e) => setSvcDesc(e.target.value)}
-                    maxLength={1000}
-                    required
-                  />
-                </div>
-                <div className="form-group">
-                  <label>Subir imagen optimizada (se convierte a WebP)</label>
-                  <input
-                    type="file"
-                    accept="image/png,image/jpeg,image/webp"
-                    onChange={(e) => {
-                      const f = e.target.files?.[0];
-                      if (f) handleUploadServiceImage(f);
-                    }}
-                  />
-                  {uploadingSvcImg && <small>Optimizando y subiendo imagen a WebP...</small>}
-                  <input
-                    type="text"
-                    placeholder="/imgs/webp/mi-servicio.webp o https://..."
-                    value={svcImageUrl}
-                    onChange={(e) => setSvcImageUrl(e.target.value)}
-                    maxLength={500}
-                    style={{ marginTop: "0.5rem" }}
-                  />
-                </div>
-                <label
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "0.5rem",
-                    marginBottom: "1rem",
-                  }}
-                >
-                  <input
-                    type="checkbox"
-                    checked={svcShowPrice}
-                    onChange={(e) => setSvcShowPrice(e.target.checked)}
-                  />
-                  <span>Mostrar precio en la web pública</span>
-                </label>
-                <div className="form-group">
-                  <label>Meta description SEO (opcional, máx. 320)</label>
-                  <input
-                    type="text"
-                    placeholder="Descripción corta para Google..."
-                    value={svcMetaDesc}
-                    onChange={(e) => setSvcMetaDesc(e.target.value)}
-                    maxLength={320}
-                  />
-                </div>
-                <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap" }}>
-                  <button type="submit" className="btn btn-primary">
-                    {editingServiceId !== null ? "Guardar cambios" : "Crear servicio"}
-                  </button>
-                  {editingServiceId !== null && (
-                    <button
-                      type="button"
-                      className="btn btn-outline"
-                      onClick={resetServiceForm}
-                    >
-                      Cancelar edición
-                    </button>
-                  )}
-                </div>
-              </form>
-            </section>
-
-            <section className="contact-form-card">
-              <h3>Categorías de Servicios</h3>
-              <p className="form-sub">
-                Administra las categorías disponibles en el catálogo público y al crear nuevos tratamientos.
-              </p>
-              <form
-                onSubmit={handleCreateCategory}
-                style={{
-                  display: "flex",
-                  gap: "0.75rem",
-                  flexWrap: "wrap",
-                  alignItems: "flex-end",
-                  marginBottom: "1.25rem",
-                }}
-              >
-                <div className="form-group" style={{ flex: "1 1 200px", marginBottom: 0 }}>
-                  <label>Nueva categoría</label>
-                  <input
-                    type="text"
-                    placeholder="Ej. Láser Dermatológico"
-                    value={catName}
-                    onChange={(e) => setCatName(e.target.value)}
-                    minLength={2}
-                    maxLength={100}
-                    required
-                  />
-                </div>
-                <div className="form-group" style={{ flex: "2 1 280px", marginBottom: 0 }}>
-                  <label>Descripción (visible en /servicios)</label>
-                  <input
-                    type="text"
-                    placeholder="Breve descripción de esta especialidad..."
-                    value={catDesc}
-                    onChange={(e) => setCatDesc(e.target.value)}
-                    maxLength={600}
-                  />
-                </div>
-                <button type="submit" className="btn btn-primary">
-                  Agregar categoría
-                </button>
-              </form>
-
-              <div style={{ overflowX: "auto" }}>
-                <table style={{ width: "100%", borderCollapse: "collapse" }}>
-                  <thead>
-                    <tr style={{ textAlign: "left", borderBottom: "1px solid #d5cfc2" }}>
-                      <th style={{ padding: "0.55rem" }}>Nombre</th>
-                      <th style={{ padding: "0.55rem" }}>Descripción (editable)</th>
-                      <th style={{ padding: "0.55rem" }}>Estado</th>
-                      <th style={{ padding: "0.55rem" }}>Acciones</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {categories.map((cat) => (
-                      <tr key={cat.id} style={{ borderBottom: "1px solid #ebe6dc" }}>
-                        <td style={{ padding: "0.55rem", fontWeight: 600 }}>
-                          {cat.name}
-                          <div style={{ fontSize: "0.76rem", color: "#5b6659", fontWeight: 400 }}>
-                            {cat.slug}
-                          </div>
-                        </td>
-                        <td style={{ padding: "0.55rem", minWidth: "240px" }}>
-                          <input
-                            type="text"
-                            defaultValue={cat.description || ""}
-                            placeholder="Agregar descripción de categoría..."
-                            style={{ width: "100%", padding: "0.4rem 0.6rem", fontSize: "0.84rem" }}
-                            onBlur={(e) => {
-                              if ((cat.description || "") !== e.target.value.trim()) {
-                                handleUpdateCategoryDesc(cat, e.target.value);
-                              }
-                            }}
-                          />
-                        </td>
-                        <td style={{ padding: "0.55rem", fontSize: "0.85rem" }}>
-                          {cat.active ? "Activa" : "Oculta"}
-                        </td>
-                        <td style={{ padding: "0.55rem", display: "flex", gap: "0.4rem" }}>
-                          <button
-                            type="button"
-                            className="btn btn-sm btn-outline"
-                            onClick={() => handleToggleCategory(cat)}
-                          >
-                            {cat.active ? "Ocultar" : "Activar"}
-                          </button>
-                          <button
-                            type="button"
-                            className="btn btn-sm btn-outline"
-                            onClick={() => handleDeleteCategory(cat)}
-                          >
-                            Eliminar
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
             </section>
           </div>
         )}
@@ -2969,7 +2843,9 @@ export default function AdminDashboard({
               }}
             >
               <h3 style={{ margin: 0 }}>
-                Editar servicio {editingServiceId ? `#${editingServiceId}` : ""}
+                {editingServiceId !== null
+                  ? `Editar servicio #${editingServiceId}`
+                  : "Agregar nuevo servicio"}
               </h3>
               <button
                 type="button"
@@ -2980,29 +2856,31 @@ export default function AdminDashboard({
               </button>
             </div>
 
-            <div style={{ display: "flex", gap: "0.5rem", marginBottom: "1.25rem", flexWrap: "wrap" }}>
-              <button
-                type="button"
-                className={`btn btn-sm ${editModalTab === "form" ? "btn-primary" : "btn-outline"}`}
-                onClick={() => setEditModalTab("form")}
-              >
-                Formulario rápido
-              </button>
-              <button
-                type="button"
-                className={`btn btn-sm ${editModalTab === "ficha" ? "btn-primary" : "btn-outline"}`}
-                onClick={() => setEditModalTab("ficha")}
-              >
-                Ficha de Procedimiento (Inputs)
-              </button>
-              <button
-                type="button"
-                className={`btn btn-sm ${editModalTab === "json" ? "btn-primary" : "btn-outline"}`}
-                onClick={() => setEditModalTab("json")}
-              >
-                JSON completo (Copiar / Pegar con ID)
-              </button>
-            </div>
+            {editingServiceId !== null && (
+              <div style={{ display: "flex", gap: "0.5rem", marginBottom: "1.25rem", flexWrap: "wrap" }}>
+                <button
+                  type="button"
+                  className={`btn btn-sm ${editModalTab === "form" ? "btn-primary" : "btn-outline"}`}
+                  onClick={() => setEditModalTab("form")}
+                >
+                  Formulario rápido
+                </button>
+                <button
+                  type="button"
+                  className={`btn btn-sm ${editModalTab === "ficha" ? "btn-primary" : "btn-outline"}`}
+                  onClick={() => setEditModalTab("ficha")}
+                >
+                  Ficha de Procedimiento (Inputs)
+                </button>
+                <button
+                  type="button"
+                  className={`btn btn-sm ${editModalTab === "json" ? "btn-primary" : "btn-outline"}`}
+                  onClick={() => setEditModalTab("json")}
+                >
+                  JSON completo (Copiar / Pegar con ID)
+                </button>
+              </div>
+            )}
 
             {editModalTab === "form" ? (
               <form onSubmit={handleCreateService}>
@@ -3062,24 +2940,117 @@ export default function AdminDashboard({
                   />
                 </div>
                 <div className="form-group">
-                  <label>Subir imagen optimizada (se convierte a WebP)</label>
-                  <input
-                    type="file"
-                    accept="image/png,image/jpeg,image/webp"
-                    onChange={(e) => {
-                      const f = e.target.files?.[0];
-                      if (f) handleUploadServiceImage(f);
+                  <label>Imagen del servicio (WebP optimizado · formato 3:4)</label>
+                  <div
+                    style={{
+                      display: "flex",
+                      gap: "1rem",
+                      alignItems: "flex-start",
+                      flexWrap: "wrap",
+                      padding: "0.85rem",
+                      borderRadius: "12px",
+                      border: "1px solid rgba(56,71,53,0.14)",
+                      background: "#ffffff",
                     }}
-                  />
-                  {uploadingSvcImg && <small>Optimizando a WebP...</small>}
-                  <input
-                    type="text"
-                    placeholder="/imgs/webp/mi-servicio.webp o https://..."
-                    value={svcImageUrl}
-                    onChange={(e) => setSvcImageUrl(e.target.value)}
-                    maxLength={500}
-                    style={{ marginTop: "0.5rem" }}
-                  />
+                  >
+                    {(() => {
+                      const currentSvc =
+                        editingServiceId !== null
+                          ? services.find((x) => x.id === editingServiceId)
+                          : null;
+                      const previewUrl =
+                        svcImageUrl.trim() || currentSvc?.effectiveImageUrl || null;
+                      const isFallback =
+                        !svcImageUrl.trim() && Boolean(currentSvc?.effectiveImageUrl);
+
+                      return (
+                        <>
+                          <div
+                            style={{
+                              width: "110px",
+                              aspectRatio: "3 / 4",
+                              borderRadius: "10px",
+                              overflow: "hidden",
+                              border: "1px solid rgba(200,168,112,0.35)",
+                              background: "#f3efe6",
+                              display: "flex",
+                              alignItems: "center",
+                              justifyContent: "center",
+                              flexShrink: 0,
+                              fontSize: "0.75rem",
+                              color: "#7c877a",
+                              textAlign: "center",
+                              padding: previewUrl ? 0 : "0.5rem",
+                            }}
+                          >
+                            {previewUrl ? (
+                              <img
+                                src={previewUrl}
+                                alt={svcName || "Vista previa"}
+                                style={{
+                                  width: "100%",
+                                  height: "100%",
+                                  objectFit: "cover",
+                                  display: "block",
+                                }}
+                              />
+                            ) : (
+                              <span>Sin imagen</span>
+                            )}
+                          </div>
+
+                          <div style={{ flex: "1 1 220px", display: "grid", gap: "0.5rem" }}>
+                            <input
+                              type="file"
+                              accept="image/png,image/jpeg,image/webp"
+                              onChange={(e) => {
+                                const f = e.target.files?.[0];
+                                if (f) handleUploadServiceImage(f);
+                              }}
+                            />
+                            {uploadingSvcImg && (
+                              <small style={{ color: "#8b6a2f" }}>
+                                Optimizando y convirtiendo a WebP...
+                              </small>
+                            )}
+                            <input
+                              type="text"
+                              placeholder="/imgs/webp/mi-servicio.webp o https://..."
+                              value={svcImageUrl}
+                              onChange={(e) => setSvcImageUrl(e.target.value)}
+                              maxLength={500}
+                            />
+                            <div
+                              style={{
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "space-between",
+                                flexWrap: "wrap",
+                                gap: "0.5rem",
+                              }}
+                            >
+                              <small style={{ color: "#6b7669" }}>
+                                {isFallback
+                                  ? "Mostrando imagen base del sistema"
+                                  : previewUrl
+                                    ? "Vista previa actual (proporción 3:4)"
+                                    : "Recomendado: proporción vertical 3:4"}
+                              </small>
+                              {svcImageUrl.trim() && (
+                                <button
+                                  type="button"
+                                  className="admin-action-btn"
+                                  onClick={() => setSvcImageUrl("")}
+                                >
+                                  Quitar imagen
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        </>
+                      );
+                    })()}
+                  </div>
                 </div>
                 <div style={{ display: "flex", gap: "1.25rem", flexWrap: "wrap", marginBottom: "1rem" }}>
                   <label style={{ display: "flex", alignItems: "center", gap: "0.45rem" }}>
@@ -3645,6 +3616,340 @@ export default function AdminDashboard({
             )}
           </div>
         </div>
+      )}
+      {categoriesModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Categorías de Servicios"
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 999,
+            background: "rgba(24, 32, 22, 0.58)",
+            backdropFilter: "blur(4px)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: "1rem",
+          }}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setCategoriesModalOpen(false);
+          }}
+        >
+          <div
+            style={{
+              background: "#faf8f3",
+              borderRadius: "20px",
+              width: "min(860px, 100%)",
+              maxHeight: "90vh",
+              overflowY: "auto",
+              padding: "1.75rem",
+              boxShadow: "0 24px 60px rgba(0,0,0,0.25)",
+              border: "1px solid rgba(200,168,112,0.35)",
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                gap: "1rem",
+                marginBottom: "0.6rem",
+              }}
+            >
+              <div>
+                <h3 style={{ margin: 0 }}>Categorías de Servicios</h3>
+                <p className="form-sub" style={{ margin: "0.2rem 0 0" }}>
+                  Administra las categorías visibles en `/servicios` y su descripción.
+                </p>
+              </div>
+              <button
+                type="button"
+                className="btn btn-sm btn-outline"
+                onClick={() => {
+                  resetCategoryForm();
+                  setCategoriesModalOpen(false);
+                }}
+              >
+                Cerrar ×
+              </button>
+            </div>
+
+            <form
+              onSubmit={handleSaveCategory}
+              style={{
+                display: "grid",
+                gap: "0.85rem",
+                margin: "1.1rem 0 1.25rem",
+                padding: "1.1rem",
+                borderRadius: "14px",
+                background: "#ffffff",
+                border: editingCatId
+                  ? "1.5px solid rgba(183,146,79,0.65)"
+                  : "1px solid rgba(56,71,53,0.12)",
+              }}
+            >
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  gap: "0.75rem",
+                }}
+              >
+                <strong style={{ fontSize: "0.92rem", color: "#243022" }}>
+                  {editingCatId ? `Editando categoría #${editingCatId}` : "Agregar nueva categoría"}
+                </strong>
+                {editingCatId && (
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-outline"
+                    onClick={resetCategoryForm}
+                  >
+                    Cancelar edición
+                  </button>
+                )}
+              </div>
+
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "minmax(0, 1.4fr) 100px",
+                  gap: "0.75rem",
+                }}
+              >
+                <div className="form-group" style={{ marginBottom: 0 }}>
+                  <label>Nombre de la categoría</label>
+                  <input
+                    type="text"
+                    placeholder="Ej. Láser Dermatológico"
+                    value={catName}
+                    onChange={(e) => setCatName(e.target.value)}
+                    minLength={2}
+                    maxLength={100}
+                    required
+                  />
+                </div>
+                <div className="form-group" style={{ marginBottom: 0 }}>
+                  <label>Orden</label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={catSortOrder}
+                    onChange={(e) => setCatSortOrder(e.target.value)}
+                  />
+                </div>
+              </div>
+
+              <div className="form-group" style={{ marginBottom: 0 }}>
+                <label>Descripción (visible en /servicios)</label>
+                <input
+                  type="text"
+                  placeholder="Breve descripción de esta especialidad..."
+                  value={catDesc}
+                  onChange={(e) => setCatDesc(e.target.value)}
+                  maxLength={600}
+                />
+              </div>
+
+              <div
+                style={{
+                  display: "flex",
+                  gap: "0.9rem",
+                  alignItems: "center",
+                  flexWrap: "wrap",
+                }}
+              >
+                {catImageUrl ? (
+                  <img
+                    src={catImageUrl}
+                    alt="Vista previa"
+                    style={{
+                      width: "76px",
+                      height: "54px",
+                      objectFit: "cover",
+                      borderRadius: "10px",
+                      border: "1px solid rgba(200,168,112,0.4)",
+                      background: "#f4efe6",
+                      flexShrink: 0,
+                    }}
+                  />
+                ) : (
+                  <div
+                    style={{
+                      width: "76px",
+                      height: "54px",
+                      borderRadius: "10px",
+                      border: "1px dashed rgba(56,71,53,0.28)",
+                      background: "#faf7f1",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      fontSize: "0.7rem",
+                      color: "#7a8478",
+                      flexShrink: 0,
+                    }}
+                  >
+                    Sin foto
+                  </div>
+                )}
+
+                <div style={{ flex: "1 1 220px", display: "grid", gap: "0.4rem" }}>
+                  <label style={{ fontSize: "0.78rem", fontWeight: 600, color: "#4d584b" }}>
+                    Imagen representativa (URL o subir WebP)
+                  </label>
+                  <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
+                    <input
+                      type="text"
+                      placeholder="/api/uploads/... o https://..."
+                      value={catImageUrl}
+                      onChange={(e) => setCatImageUrl(e.target.value)}
+                      style={{ flex: "1 1 180px", padding: "0.45rem 0.65rem", fontSize: "0.84rem" }}
+                    />
+                    <label
+                      className="btn btn-sm btn-outline"
+                      style={{ cursor: uploadingCatImg ? "wait" : "pointer", margin: 0 }}
+                    >
+                      {uploadingCatImg ? "Subiendo..." : "Subir imagen"}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={handleUploadCategoryImage}
+                        disabled={uploadingCatImg}
+                        style={{ display: "none" }}
+                      />
+                    </label>
+                    {catImageUrl && (
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-outline"
+                        onClick={() => setCatImageUrl("")}
+                      >
+                        Quitar
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <div style={{ marginLeft: "auto" }}>
+                  <button type="submit" className="btn btn-sm btn-primary">
+                    {editingCatId ? "Guardar cambios" : "+ Agregar categoría"}
+                  </button>
+                </div>
+              </div>
+            </form>
+
+            <div className="admin-svc-table-wrap">
+              <table className="admin-svc-table" style={{ minWidth: "680px" }}>
+                <thead>
+                  <tr>
+                    <th>Imagen</th>
+                    <th>Categoría</th>
+                    <th>Descripción</th>
+                    <th>Estado</th>
+                    <th style={{ textAlign: "right" }}>Acciones</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {categories.map((cat) => (
+                    <tr
+                      key={cat.id}
+                      style={
+                        editingCatId === cat.id
+                          ? { background: "rgba(200,168,112,0.1)" }
+                          : undefined
+                      }
+                    >
+                      <td style={{ width: "74px" }}>
+                        {cat.imageUrl ? (
+                          <img
+                            src={cat.imageUrl}
+                            alt={cat.name}
+                            style={{
+                              width: "60px",
+                              height: "42px",
+                              objectFit: "cover",
+                              borderRadius: "8px",
+                              display: "block",
+                              border: "1px solid rgba(200,168,112,0.35)",
+                            }}
+                          />
+                        ) : (
+                          <span
+                            style={{
+                              display: "inline-flex",
+                              alignItems: "center",
+                              justifyContent: "center",
+                              width: "60px",
+                              height: "42px",
+                              borderRadius: "8px",
+                              background: "#f4efe6",
+                              border: "1px dashed rgba(56,71,53,0.22)",
+                              fontSize: "0.68rem",
+                              color: "#80897e",
+                            }}
+                          >
+                            Sin foto
+                          </span>
+                        )}
+                      </td>
+                      <td>
+                        <strong>{cat.name}</strong>
+                        <span className="admin-svc-sub">
+                          {cat.slug} · orden {cat.sortOrder ?? 0}
+                        </span>
+                      </td>
+                      <td style={{ maxWidth: "250px" }}>
+                        <span style={{ fontSize: "0.84rem", color: "#4e584c" }}>
+                          {cat.description || "Sin descripción"}
+                        </span>
+                      </td>
+                      <td>
+                        <button
+                          type="button"
+                          className={`admin-toggle-chip ${cat.active ? "is-on" : "is-off"}`}
+                          onClick={() => handleToggleCategory(cat)}
+                        >
+                          {cat.active ? "Activa" : "Oculta"}
+                        </button>
+                      </td>
+                      <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
+                        <div style={{ display: "inline-flex", gap: "0.4rem" }}>
+                          <button
+                            type="button"
+                            className="admin-action-btn"
+                            onClick={() => startEditCategory(cat)}
+                          >
+                            Editar
+                          </button>
+                          <button
+                            type="button"
+                            className="admin-action-btn"
+                            onClick={() => handleDeleteCategory(cat)}
+                          >
+                            Eliminar
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+      {cropCatFile && (
+        <ImageCropModal
+          file={cropCatFile}
+          title="Recortar imagen de categoría"
+          aspectRatio={16 / 10}
+          outputWidth={960}
+          outputHeight={600}
+          onCancel={() => setCropCatFile(null)}
+          onConfirm={uploadCroppedCategoryImage}
+        />
       )}
     </div>
   );

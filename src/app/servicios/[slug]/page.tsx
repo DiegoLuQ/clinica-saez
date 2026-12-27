@@ -6,6 +6,7 @@ import Footer from "@/components/Footer";
 import FloatingWhatsApp from "@/components/FloatingWhatsApp";
 import ScrollEffects from "@/components/ScrollEffects";
 import {
+  getPublicCategories,
   getPublicServiceBySlug,
   getPublicServices,
   getServiceImage,
@@ -110,17 +111,21 @@ export default async function ServicioDetallePage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const [service, allServices] = await Promise.all([
+  const [service, allServices, allCategories] = await Promise.all([
     getPublicServiceBySlug(slug),
     getPublicServices(),
+    getPublicCategories(),
   ]);
 
   if (!service) {
     notFound();
   }
 
+  const matchedCategory = allCategories.find((c) => c.slug === service.category);
   const categoryLabel =
-    CATEGORY_LABELS[service.category] ?? "Atención Especializada";
+    matchedCategory?.name ||
+    CATEGORY_LABELS[service.category] ||
+    "Atención Especializada";
   const guidance =
     CATEGORY_GUIDANCE[service.category] ?? CATEGORY_GUIDANCE.clinica;
 
@@ -140,6 +145,11 @@ export default async function ServicioDetallePage({
     `Hola Clínica Sáez, quisiera consultar por ${service.name} con el Dr. Cristian Sáez.`
   );
 
+  const hasPriceCard =
+    service.showPrice !== false &&
+    (service.priceOptions.length > 0 || service.price != null);
+  const hasHighlightsCard = service.highlights.length > 0;
+
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://clinicasaez.cl";
   const minOptionPrice =
     service.showPrice === false
@@ -156,7 +166,11 @@ export default async function ServicioDetallePage({
         name: service.name,
         description: service.metaDescription || service.description,
         url: `${siteUrl}/servicios/${service.slug}`,
-        ...(serviceImage ? { image: `${siteUrl}${serviceImage.startsWith("/") ? serviceImage : `/${serviceImage}`}` } : {}),
+        ...(serviceImage
+          ? {
+              image: `${siteUrl}${serviceImage.startsWith("/") ? serviceImage : `/${serviceImage}`}`,
+            }
+          : {}),
         ...(minOptionPrice != null
           ? {
               offers: {
@@ -198,133 +212,376 @@ export default async function ServicioDetallePage({
       <Navbar />
       <ScrollEffects />
 
-      <section className="page-hero">
+      <section className="svc-pdp-section">
         <div className="container">
-          <nav className="breadcrumbs" aria-label="Ruta">
-            <Link href="/">Inicio</Link>
-            <span>/</span>
+          <nav className="svc-pdp-breadcrumb" aria-label="Ruta">
+            <Link href="/" className="svc-pdp-breadcrumb-home">
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M3 10.5 12 3l9 7.5" />
+                <path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5" />
+              </svg>
+              <span>Inicio</span>
+            </Link>
+            <span className="svc-pdp-breadcrumb-sep">/</span>
             <Link href="/servicios">Servicios</Link>
-            <span>/</span>
-            <span>{service.name}</span>
+            <span className="svc-pdp-breadcrumb-sep">/</span>
+            <span className="svc-pdp-breadcrumb-current">{service.name}</span>
           </nav>
 
-          <div className="svc-detail-eyebrow-wrap">
-            <span className="section-eyebrow">{categoryLabel}</span>
-          </div>
-          <h1>{service.name}</h1>
-          <p>{service.description}</p>
+          <div className={`svc-pdp-hero ${serviceImage ? "" : "is-single"}`}>
+            <div className="svc-pdp-hero-content">
+              <span className="svc-pdp-eyebrow">{categoryLabel}</span>
+              <h1 className="svc-pdp-title">{service.name}</h1>
+              <p className="svc-pdp-desc">{service.description}</p>
 
-          {(service.procedureDetails?.duration || service.procedureDetails?.sessions) && (
-            <div className="svc-meta-pills">
-              {service.procedureDetails.duration && (
-                <span className="svc-meta-pill">
-                  ⏱️ Duración: <strong>{service.procedureDetails.duration}</strong>
-                </span>
+              {(service.procedureDetails?.duration ||
+                service.procedureDetails?.sessions) && (
+                <div className="svc-pdp-meta-pills">
+                  {service.procedureDetails.duration && (
+                    <span className="svc-pdp-meta-pill">
+                      <svg
+                        width="14"
+                        height="14"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.9"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <circle cx="12" cy="12" r="9" />
+                        <path d="M12 7v5l3 2" />
+                      </svg>
+                      Duración: <strong>{service.procedureDetails.duration}</strong>
+                    </span>
+                  )}
+                  {service.procedureDetails.sessions && (
+                    <span className="svc-pdp-meta-pill">
+                      <svg
+                        width="14"
+                        height="14"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.9"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <rect x="3" y="4" width="18" height="18" rx="3" />
+                        <path d="M16 2v4M8 2v4M3 10h18" />
+                      </svg>
+                      Sesiones: <strong>{service.procedureDetails.sessions}</strong>
+                    </span>
+                  )}
+                </div>
               )}
-              {service.procedureDetails.sessions && (
-                <span className="svc-meta-pill">
-                  📅 Sesiones: <strong>{service.procedureDetails.sessions}</strong>
-                </span>
-              )}
-            </div>
-          )}
 
-          {service.showPrice !== false &&
-            (service.priceOptions.length > 0 ? (
-              <div className="service-detail-options">
-                <h3>Opciones y valores</h3>
-                <div className="service-options-list">
-                  {service.priceOptions.map((opt) => (
-                    <div key={opt.label} className="service-option-box">
-                      <span>{opt.label}</span>
-                      <strong>{formatClp(opt.price)}</strong>
-                    </div>
-                  ))}
+              <div className="svc-pdp-ctas">
+                <Link
+                  href={`/contacto?tratamiento=${encodeURIComponent(service.name)}`}
+                  className="svc-pdp-btn svc-pdp-btn-primary"
+                >
+                  <svg
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.9"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <rect x="3" y="4" width="18" height="18" rx="3" />
+                    <path d="M16 2v4M8 2v4M3 10h18" />
+                    <path d="M9 15l2 2 4-4" />
+                  </svg>
+                  <span>Agendar evaluación</span>
+                </Link>
+                <a
+                  href={whatsappUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="svc-pdp-btn svc-pdp-btn-outline"
+                >
+                  <svg
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
+                  </svg>
+                  <span>Consultar por WhatsApp</span>
+                </a>
+              </div>
+
+              <div className="svc-pdp-trust-row">
+                <div className="svc-pdp-trust-item">
+                  <svg
+                    width="22"
+                    height="22"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.7"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                    <path d="m9 12 2 2 4-4" />
+                  </svg>
+                  <span>Evaluación médica personalizada</span>
+                </div>
+                <div className="svc-pdp-trust-item">
+                  <svg
+                    width="22"
+                    height="22"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.7"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="m12 3-1.9 5.8L4 10.7l4.6 3.5L7.1 20 12 16.5 16.9 20l-1.5-5.8L20 10.7l-6.1-1.9L12 3z" />
+                  </svg>
+                  <span>Resultados naturales</span>
+                </div>
+                <div className="svc-pdp-trust-item">
+                  <svg
+                    width="22"
+                    height="22"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.7"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <circle cx="12" cy="8" r="4" />
+                    <path d="M4 20c0-3.5 3.6-6 8-6s8 2.5 8 6" />
+                  </svg>
+                  <span>Procedimiento seguro</span>
                 </div>
               </div>
-            ) : (
-              service.price != null && (
-                <div className="svc-detail-price">
-                  Valor de referencia: <strong>{formatClp(service.price)}</strong>
+            </div>
+
+            {serviceImage && (
+              <div className="svc-pdp-hero-media">
+                <div className="svc-pdp-image-card">
+                  <img src={serviceImage} alt={service.name} />
                 </div>
-              )
-            ))}
-
-          {service.highlights.length > 0 && (
-            <div className="service-detail-highlights">
-              <h3>Beneficios e indicaciones incluidas</h3>
-              <ul>
-                {service.highlights.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ul>
-            </div>
-          )}
-
-          {serviceImage && (
-            <div className="svc-detail-banner">
-              <img src={serviceImage} alt={service.name} />
-            </div>
-          )}
-
-          <div className="svc-detail-ctas">
-            <Link
-              href={`/contacto?tratamiento=${encodeURIComponent(service.name)}`}
-              className="btn btn-primary shimmer-btn"
-            >
-              Agendar evaluación para este tratamiento →
-            </Link>
-            <a
-              href={whatsappUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="btn btn-outline"
-            >
-              Consultar por WhatsApp
-            </a>
+              </div>
+            )}
           </div>
-        </div>
-      </section>
 
-      <section className="section" style={{ paddingTop: "2.5rem" }}>
-        <div className="container">
+          {(hasPriceCard || hasHighlightsCard) && (
+            <div
+              className={`svc-pdp-info-grid ${
+                hasPriceCard && hasHighlightsCard ? "" : "is-single"
+              }`}
+            >
+              {hasPriceCard && (
+                <div className="svc-pdp-card">
+                  <div className="svc-pdp-card-head">
+                    <span className="svc-pdp-card-icon" aria-hidden="true">
+                      <svg
+                        width="20"
+                        height="20"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.8"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <ellipse cx="12" cy="6" rx="8" ry="3" />
+                        <path d="M4 6v6c0 1.66 3.58 3 8 3s8-1.34 8-3V6" />
+                        <path d="M4 12v6c0 1.66 3.58 3 8 3s8-1.34 8-3v-6" />
+                      </svg>
+                    </span>
+                    <h2>Opciones y valores</h2>
+                  </div>
+
+                  <div className="svc-pdp-price-list">
+                    {service.priceOptions.length > 0 ? (
+                      service.priceOptions.map((opt) => (
+                        <div key={opt.label} className="svc-pdp-price-row">
+                          <span>{opt.label}</span>
+                          <strong>{formatClp(opt.price)}</strong>
+                        </div>
+                      ))
+                    ) : (
+                      <div className="svc-pdp-price-row">
+                        <span>Valor de referencia</span>
+                        <strong>{formatClp(service.price as number)}</strong>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {hasHighlightsCard && (
+                <div className="svc-pdp-card">
+                  <div className="svc-pdp-card-head">
+                    <span className="svc-pdp-card-icon" aria-hidden="true">
+                      <svg
+                        width="20"
+                        height="20"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.8"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <circle cx="12" cy="12" r="9" />
+                        <path d="m8.5 12.5 2.5 2.5 4.5-5" />
+                      </svg>
+                    </span>
+                    <h2>Beneficios e indicaciones incluidas</h2>
+                  </div>
+
+                  <ul className="svc-pdp-check-list">
+                    {service.highlights.map((item) => (
+                      <li key={item}>
+                        <svg
+                          width="16"
+                          height="16"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2.3"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          aria-hidden="true"
+                        >
+                          <path d="m5 12 5 5L20 7" />
+                        </svg>
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+          )}
+
+          <div className="svc-pdp-olive-bar">
+            <article className="svc-pdp-olive-col">
+              <div className="svc-pdp-olive-icon" aria-hidden="true">
+                <svg
+                  width="32"
+                  height="32"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.6"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <circle cx="9" cy="8" r="3" />
+                  <path d="M3 19c0-2.8 2.7-5 6-5s6 2.2 6 5" />
+                  <circle cx="17" cy="9" r="2.2" />
+                  <path d="M16 14.3c2.5.4 4.5 2.2 4.5 4.7" />
+                </svg>
+              </div>
+              <div className="svc-pdp-olive-body">
+                <span className="svc-pdp-olive-step">01 · Indicación</span>
+                <h3>¿Para quién está indicado?</h3>
+                <p>{service.procedureDetails?.audience || guidance.audience}</p>
+              </div>
+            </article>
+
+            <article className="svc-pdp-olive-col">
+              <div className="svc-pdp-olive-icon" aria-hidden="true">
+                <svg
+                  width="32"
+                  height="32"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.6"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M4.5 3v6a4.5 4.5 0 0 0 9 0V3" />
+                  <path d="M9 13.5V16a4 4 0 0 0 8 0v-2.5" />
+                  <circle cx="17" cy="11" r="2" />
+                </svg>
+              </div>
+              <div className="svc-pdp-olive-body">
+                <span className="svc-pdp-olive-step">02 · Criterio Médico</span>
+                <h3>Cómo lo abordamos</h3>
+                <p>{guidance.approach}</p>
+              </div>
+            </article>
+
+            <article className="svc-pdp-olive-col">
+              <div className="svc-pdp-olive-icon" aria-hidden="true">
+                <svg
+                  width="32"
+                  height="32"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.6"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <rect x="3" y="4" width="18" height="17" rx="3" />
+                  <path d="M16 2v4M8 2v4M3 9h18" />
+                  <path d="M8 14h2M14 14h2M8 17h2M14 17h2" />
+                </svg>
+              </div>
+              <div className="svc-pdp-olive-body">
+                <span className="svc-pdp-olive-step">03 · Seguimiento</span>
+                <h3>Cuidados y control</h3>
+                {service.procedureDetails?.aftercare &&
+                service.procedureDetails.aftercare.length > 0 ? (
+                  <ul className="svc-pdp-olive-list">
+                    {service.procedureDetails.aftercare.map((item) => (
+                      <li key={item}>{item}</li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p>{guidance.followup}</p>
+                )}
+              </div>
+            </article>
+          </div>
+
           {service.procedureDetails?.overview && (
-            <div className="svc-overview-card reveal" data-effect="fade-up">
+            <div className="svc-overview-card svc-pdp-extra-block">
               <span className="approach-step">Sobre el procedimiento</span>
               <h2>¿En qué consiste {service.name}?</h2>
               <p>{service.procedureDetails.overview}</p>
             </div>
           )}
 
-          <div className="svc-detail-grid reveal" data-effect="fade-up">
-            <article className="approach-card">
-              <span className="approach-step">01 · Indicación</span>
-              <h3>¿Para quién está indicado?</h3>
-              <p>{service.procedureDetails?.audience || guidance.audience}</p>
-            </article>
-            <article className="approach-card">
-              <span className="approach-step">02 · Criterio Médico</span>
-              <h3>Cómo lo abordamos</h3>
-              <p>{guidance.approach}</p>
-            </article>
-            <article className="approach-card">
-              <span className="approach-step">03 · Seguimiento</span>
-              <h3>Cuidados y control</h3>
-              {service.procedureDetails?.aftercare &&
-              service.procedureDetails.aftercare.length > 0 ? (
-                <ul className="svc-aftercare-list">
-                  {service.procedureDetails.aftercare.map((item) => (
-                    <li key={item}>{item}</li>
-                  ))}
-                </ul>
-              ) : (
-                <p>{guidance.followup}</p>
-              )}
-            </article>
-          </div>
-
           {service.specialist && (
-            <div className="svc-specialist-card reveal" data-effect="fade-up">
+            <div className="svc-specialist-card svc-pdp-extra-block">
               {service.specialist.imageUrl && (
                 <img
                   src={service.specialist.imageUrl}
@@ -365,7 +622,7 @@ export default async function ServicioDetallePage({
 
           {service.procedureDetails?.steps &&
             service.procedureDetails.steps.length > 0 && (
-              <div className="svc-steps-block reveal" data-effect="fade-up">
+              <div className="svc-steps-block svc-pdp-extra-block">
                 <span className="section-eyebrow">Paso a paso</span>
                 <h2 className="section-title">
                   ¿Cómo se realiza el <em>tratamiento</em>?
@@ -386,7 +643,7 @@ export default async function ServicioDetallePage({
 
           {service.procedureDetails?.faqs &&
             service.procedureDetails.faqs.length > 0 && (
-              <div className="svc-faqs-block reveal" data-effect="fade-up">
+              <div className="svc-faqs-block svc-pdp-extra-block">
                 <span className="section-eyebrow">Dudas frecuentes</span>
                 <h2 className="section-title">
                   Preguntas sobre <em>{service.name}</em>
@@ -404,43 +661,68 @@ export default async function ServicioDetallePage({
         </div>
       </section>
 
-      <section className="section treatments-section">
+      <section className="svc-pdp-related">
         <div className="container">
-          <div className="section-header center reveal" data-effect="fade-up">
-            <span className="section-eyebrow">También te puede interesar</span>
-            <h2 className="section-title">
+          <div className="svc-pdp-rel-header">
+            <span className="svc-pdp-rel-eyebrow">
+              También te puede interesar
+            </span>
+            <h2 className="svc-pdp-rel-title">
               Otros <em>tratamientos relacionados</em>
             </h2>
           </div>
 
-          <div className="treatments-grid svc-related-grid">
+          <div className="svc-pdp-rel-grid">
             {related.map((item) => {
               const itemImage = getServiceImage(item.slug, item.imageUrl);
               return (
-                <article
-                  key={item.id}
-                  className={`treatment-card ${itemImage ? "treatment-card-media" : ""} reveal`}
-                >
-                  {itemImage ? (
-                    <div className="treatment-thumb">
+                <article key={item.id} className="svc-pdp-rel-card">
+                  <div
+                    className={`svc-pdp-rel-media ${
+                      itemImage ? "has-image" : "is-empty"
+                    }`}
+                  >
+                    {itemImage && (
                       <img src={itemImage} alt={item.name} loading="lazy" />
-                    </div>
-                  ) : (
-                    <div className="treatment-icon">{item.icon}</div>
-                  )}
-                  <h3>{item.name}</h3>
-                  <p>{item.description}</p>
-                  <Link href={`/servicios/${item.slug}`} className="card-link">
-                    Ver ficha →
-                  </Link>
+                    )}
+                    <span className="svc-pdp-rel-badge" aria-hidden="true">
+                      {item.icon || "✦"}
+                    </span>
+                  </div>
+                  <div className="svc-pdp-rel-body">
+                    <h3>{item.name}</h3>
+                    <p>{item.description}</p>
+                    <Link
+                      href={`/servicios/${item.slug}`}
+                      className="svc-pdp-rel-link"
+                    >
+                      Ver ficha del tratamiento →
+                    </Link>
+                  </div>
                 </article>
               );
             })}
           </div>
 
-          <div className="section-cta-wrap">
-            <Link href="/servicios" className="btn btn-outline">
-              ← Volver al catálogo completo
+          <div className="svc-pdp-rel-footer">
+            <Link href="/servicios" className="svc-pdp-catalog-btn">
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <rect x="3" y="3" width="7" height="7" rx="1.5" />
+                <rect x="14" y="3" width="7" height="7" rx="1.5" />
+                <rect x="3" y="14" width="7" height="7" rx="1.5" />
+                <rect x="14" y="14" width="7" height="7" rx="1.5" />
+              </svg>
+              <span>Volver al catálogo completo</span>
             </Link>
           </div>
         </div>

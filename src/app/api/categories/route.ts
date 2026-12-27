@@ -8,6 +8,7 @@ const createCategorySchema = z.object({
   name: z.string().trim().min(2).max(100),
   slug: z.string().trim().min(2).max(50).optional(),
   description: z.string().trim().max(600).nullable().optional(),
+  imageUrl: z.string().trim().max(500).nullable().optional(),
   sortOrder: z.number().int().min(0).optional(),
   active: z.boolean().optional(),
 });
@@ -83,6 +84,7 @@ export async function POST(req: Request) {
         name: parsed.data.name,
         slug,
         description: parsed.data.description?.trim() || null,
+        imageUrl: parsed.data.imageUrl?.trim() || null,
         sortOrder: parsed.data.sortOrder ?? 99,
         active: parsed.data.active ?? true,
       },

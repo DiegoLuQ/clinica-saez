@@ -40,10 +40,14 @@ export async function GET(req: Request) {
       },
     });
 
-    const enriched = services.map((s) => ({
-      ...s,
-      hasImage: Boolean(s.imageUrl || SERVICE_IMAGE_BY_SLUG[s.slug]),
-    }));
+    const enriched = services.map((s) => {
+      const effectiveImageUrl = s.imageUrl || SERVICE_IMAGE_BY_SLUG[s.slug] || null;
+      return {
+        ...s,
+        hasImage: Boolean(effectiveImageUrl),
+        effectiveImageUrl,
+      };
+    });
 
     return NextResponse.json({ services: enriched });
   } catch (error) {

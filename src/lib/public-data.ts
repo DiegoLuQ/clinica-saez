@@ -359,6 +359,7 @@ export interface PublicCategory {
   slug: string;
   name: string;
   description: string | null;
+  imageUrl: string | null;
   sortOrder: number;
 }
 
@@ -368,6 +369,7 @@ const FALLBACK_CATEGORIES: PublicCategory[] = [
     slug: "clinica",
     name: "Dermatología Clínica",
     description: "Diagnóstico y tratamiento médico para piel, cabello y uñas.",
+    imageUrl: null,
     sortOrder: 1,
   },
   {
@@ -375,6 +377,7 @@ const FALLBACK_CATEGORIES: PublicCategory[] = [
     slug: "estetica",
     name: "Estética Facial",
     description: "Rejuvenecimiento facial médico con resultados sutiles y naturales.",
+    imageUrl: null,
     sortOrder: 2,
   },
   {
@@ -382,6 +385,7 @@ const FALLBACK_CATEGORIES: PublicCategory[] = [
     slug: "corporal",
     name: "Corporal & Ozono",
     description: "Tratamientos corporales y terapias de regeneración celular.",
+    imageUrl: null,
     sortOrder: 3,
   },
   {
@@ -389,6 +393,7 @@ const FALLBACK_CATEGORIES: PublicCategory[] = [
     slug: "procedimientos",
     name: "Procedimientos Menores",
     description: "Procedimientos ambulatorios seguros y con enfoque estético.",
+    imageUrl: null,
     sortOrder: 4,
   },
   {
@@ -396,6 +401,7 @@ const FALLBACK_CATEGORIES: PublicCategory[] = [
     slug: "ozonoterapia",
     name: "Ozonoterapia",
     description: "Terapias con ozono médico y PRP para dolor articular y regeneración.",
+    imageUrl: null,
     sortOrder: 5,
   },
   {
@@ -403,6 +409,7 @@ const FALLBACK_CATEGORIES: PublicCategory[] = [
     slug: "sueroterapia",
     name: "Sueroterapia",
     description: "Sueros endovenosos personalizados para inmunidad, energía y bienestar.",
+    imageUrl: null,
     sortOrder: 6,
   },
   {
@@ -410,6 +417,7 @@ const FALLBACK_CATEGORIES: PublicCategory[] = [
     slug: "post-operatorio-corporales",
     name: "Post Operatorio & Corporales",
     description: "Recuperación post quirúrgica médica y contorno corporal no invasivo.",
+    imageUrl: null,
     sortOrder: 7,
   },
   {
@@ -417,6 +425,7 @@ const FALLBACK_CATEGORIES: PublicCategory[] = [
     slug: "procedimientos-faciales",
     name: "Procedimientos Faciales",
     description: "Armonización facial, bioestimuladores, toxina botulínica y peelings.",
+    imageUrl: null,
     sortOrder: 8,
   },
 ];
@@ -427,7 +436,14 @@ export async function getPublicCategories(): Promise<PublicCategory[]> {
     const rows = await prisma.serviceCategory.findMany({
       where: { active: true },
       orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
-      select: { id: true, slug: true, name: true, description: true, sortOrder: true },
+      select: {
+        id: true,
+        slug: true,
+        name: true,
+        description: true,
+        imageUrl: true,
+        sortOrder: true,
+      },
     });
     return rows.length > 0 ? rows : FALLBACK_CATEGORIES;
   } catch {
