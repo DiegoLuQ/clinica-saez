@@ -46,6 +46,7 @@ export const serviceBaseSchema = z.object({
   priceOptions: z.array(priceOptionSchema).max(12).nullable().optional(),
   highlights: z.array(z.string().trim().min(1).max(240)).max(20).nullable().optional(),
   imageUrl: optionalTrimmedString(500),
+  imagePosition: optionalTrimmedString(32),
   seoTitle: optionalTrimmedString(180),
   metaDescription: optionalTrimmedString(320),
   procedureDetails: procedureDetailsSchema,

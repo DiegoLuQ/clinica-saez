@@ -5346,6 +5346,7 @@ body.hero-revealed .hero-stagger:nth-child(5) {
     width: 100%;
     height: 100%;
     object-fit: cover;
+    object-position: 50% 25%;
     display: block;
     transition: transform 0.45s ease;
 }
@@ -6810,6 +6811,7 @@ body.hero-revealed .hero-stagger:nth-child(5) {
     width: 100%;
     height: 100%;
     object-fit: cover;
+    object-position: 50% 25%;
     display: block;
     transition: transform 0.45s var(--ease-luxury);
 }
@@ -6969,5 +6971,202 @@ body.hero-revealed .hero-stagger:nth-child(5) {
 
     .svc-pdp-image-card {
         max-width: 100%;
+    }
+}
+
+/* ===== REFINAMIENTO EDITORIAL FICHA DE SERVICIO ===== */
+.svc-pdp-title-accent {
+    position: relative;
+    display: inline-block;
+    font-style: italic;
+    font-weight: 500;
+    color: #34442f;
+}
+
+.svc-pdp-title-swoosh {
+    position: absolute;
+    right: 0;
+    bottom: -10px;
+    width: 68%;
+    min-width: 110px;
+    height: 14px;
+    color: #5b6d49;
+    pointer-events: none;
+}
+
+.svc-pdp-trust-circles {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+    margin: 0 0 1.4rem;
+    max-width: 580px;
+}
+
+.svc-pdp-trust-circle-item {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    font-size: 0.85rem;
+    font-weight: 500;
+    line-height: 1.3;
+    color: #243022;
+}
+
+.svc-pdp-trust-circle {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: #efe6d8;
+    border: 1px solid rgba(183, 146, 79, 0.25);
+    color: #8b6a2f;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.svc-pdp-meta-rows {
+    display: grid;
+    gap: 0.6rem;
+    margin: 0 0 1.55rem;
+    max-width: 620px;
+}
+
+.svc-pdp-meta-row {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.72rem 1.05rem;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.78);
+    border: 1px solid rgba(200, 168, 112, 0.28);
+    box-shadow: 0 6px 18px rgba(36, 48, 34, 0.04);
+}
+
+.svc-pdp-meta-row-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    min-width: 118px;
+    font-size: 0.9rem;
+    color: #1f2b1d;
+    flex-shrink: 0;
+}
+
+.svc-pdp-meta-row-icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: #f3ecdf;
+    color: #34442f;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.svc-pdp-meta-row-text {
+    font-size: 0.87rem;
+    line-height: 1.42;
+    color: #485145;
+}
+
+.svc-pdp-benefits-strip {
+    display: grid;
+    grid-template-columns: minmax(210px, 265px) minmax(0, 1fr);
+    align-items: center;
+    gap: 1.5rem 2rem;
+    background: rgba(255, 255, 255, 0.88);
+    border: 1px solid rgba(200, 168, 112, 0.34);
+    border-radius: 22px;
+    padding: 1.35rem 1.85rem;
+    box-shadow: 0 12px 30px rgba(36, 48, 34, 0.05);
+    margin-bottom: clamp(1.5rem, 3vw, 2.25rem);
+}
+
+.svc-pdp-benefits-head {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    padding-right: 1.5rem;
+    border-right: 1px solid rgba(200, 168, 112, 0.32);
+}
+
+.svc-pdp-benefits-lotus {
+    color: #a98440;
+    flex-shrink: 0;
+    display: inline-flex;
+}
+
+.svc-pdp-benefits-head h2 {
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.28;
+    color: #1f2b1d;
+    margin: 0;
+}
+
+.svc-pdp-benefits-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 0.85rem 1.25rem;
+}
+
+.svc-pdp-benefits-list li {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-size: 0.9rem;
+    font-weight: 500;
+    line-height: 1.32;
+    color: #2e382b;
+}
+
+.svc-pdp-benefits-check {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: 1.5px solid #c29e5a;
+    background: #fcf8f0;
+    color: #a17c3a;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+@media (max-width: 960px) {
+    .svc-pdp-benefits-strip {
+        grid-template-columns: 1fr;
+        gap: 1.15rem;
+        padding: 1.35rem 1.45rem;
+    }
+
+    .svc-pdp-benefits-head {
+        padding-right: 0;
+        padding-bottom: 1rem;
+        border-right: none;
+        border-bottom: 1px solid rgba(200, 168, 112, 0.28);
+    }
+}
+
+@media (max-width: 680px) {
+    .svc-pdp-trust-circles {
+        grid-template-columns: 1fr;
+        gap: 0.75rem;
+    }
+
+    .svc-pdp-meta-row {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.45rem;
+    }
+
+    .svc-pdp-benefits-list {
+        grid-template-columns: 1fr;
     }
 }

@@ -53,6 +53,7 @@ model Service {
   priceOptions      Json?
   highlights        Json?
   imageUrl          String?  @db.VarChar(500)
+  imagePosition     String?  @default("50% 25%") @db.VarChar(32)
   seoTitle          String?  @db.VarChar(180)
   metaDescription   String?  @db.VarChar(320)
   procedureDetails  Json?

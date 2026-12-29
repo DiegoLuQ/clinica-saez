@@ -105,6 +105,7 @@ export async function POST(req: Request) {
             ? data.highlights
             : Prisma.DbNull,
         imageUrl: data.imageUrl ?? null,
+        imagePosition: data.imagePosition ?? "50% 25%",
         seoTitle: data.seoTitle ?? null,
         metaDescription: data.metaDescription ?? null,
         procedureDetails: data.procedureDetails ?? Prisma.DbNull,

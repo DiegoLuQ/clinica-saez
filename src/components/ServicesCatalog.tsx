@@ -15,6 +15,7 @@ export interface PublicServiceItem {
   priceOptions?: PriceOption[];
   highlights?: string[];
   imageUrl?: string | null;
+  imagePosition?: string | null;
   showPrice?: boolean;
 }
 
@@ -289,6 +290,9 @@ export default function ServicesCatalog({
                       src={service.imageUrl}
                       alt={service.name}
                       loading="lazy"
+                      style={{
+                        objectPosition: service.imagePosition || "50% 25%",
+                      }}
                     />
                   )}
                 </div>

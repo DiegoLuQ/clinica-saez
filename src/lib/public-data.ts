@@ -48,6 +48,7 @@ export interface PublicService {
   priceOptions: PriceOption[];
   highlights: string[];
   imageUrl: string | null;
+  imagePosition: string | null;
   seoTitle: string | null;
   metaDescription: string | null;
   procedureDetails: ProcedureDetails | null;
@@ -266,6 +267,7 @@ const FALLBACK_SERVICES: PublicService[] = (
   priceOptions: [],
   highlights: [],
   imageUrl: SERVICE_IMAGE_BY_SLUG[item.slug] ?? null,
+  imagePosition: "50% 25%",
   seoTitle: null,
   metaDescription: null,
   procedureDetails: null,
@@ -292,6 +294,7 @@ export async function getPublicServices(): Promise<PublicService[]> {
         priceOptions: true,
         highlights: true,
         imageUrl: true,
+        imagePosition: true,
         seoTitle: true,
         metaDescription: true,
         procedureDetails: true,
@@ -325,6 +328,7 @@ export async function getPublicServices(): Promise<PublicService[]> {
       priceOptions: parsePriceOptions(row.priceOptions),
       highlights: parseHighlights(row.highlights),
       imageUrl: row.imageUrl || SERVICE_IMAGE_BY_SLUG[row.slug] || null,
+      imagePosition: row.imagePosition || "50% 25%",
       seoTitle: row.seoTitle,
       metaDescription: row.metaDescription,
       procedureDetails: parseProcedureDetails(row.procedureDetails),

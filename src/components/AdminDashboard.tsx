@@ -18,6 +18,7 @@ interface ServiceItem {
   description: string;
   price: number | null;
   imageUrl?: string | null;
+  imagePosition?: string | null;
   effectiveImageUrl?: string | null;
   hasImage?: boolean;
   seoTitle?: string | null;
@@ -173,6 +174,7 @@ export default function AdminDashboard({
   const [svcIsFeatured, setSvcIsFeatured] = useState(false);
   const [svcSpecialistId, setSvcSpecialistId] = useState<string>("");
   const [svcImageUrl, setSvcImageUrl] = useState("");
+  const [svcImagePosition, setSvcImagePosition] = useState("50% 25%");
   const [svcMetaDesc, setSvcMetaDesc] = useState("");
   const [uploadingSvcImg, setUploadingSvcImg] = useState(false);
 
@@ -664,6 +666,7 @@ export default function AdminDashboard({
     setSvcIsFeatured(false);
     setSvcSpecialistId("");
     setSvcImageUrl("");
+    setSvcImagePosition("50% 25%");
     setSvcMetaDesc("");
     setSvcSeoTitle("");
     setSvcHighlightsText("");
@@ -765,6 +768,7 @@ export default function AdminDashboard({
     setSvcIsFeatured(Boolean(svc.isFeatured));
     setSvcSpecialistId(svc.specialistId ? String(svc.specialistId) : "");
     setSvcImageUrl(svc.imageUrl || "");
+    setSvcImagePosition(svc.imagePosition || "50% 25%");
     setSvcMetaDesc(svc.metaDescription || "");
     setJsonError(null);
     try {
@@ -972,6 +976,7 @@ export default function AdminDashboard({
         isFeatured: svcIsFeatured,
         specialistId: svcSpecialistId ? Number(svcSpecialistId) : null,
         imageUrl: svcImageUrl.trim() || null,
+        imagePosition: svcImagePosition || "50% 25%",
         metaDescription: svcMetaDesc.trim() || null,
       }),
     });
@@ -3077,6 +3082,97 @@ export default function AdminDashboard({
                                 </button>
                               )}
                             </div>
+                            {previewUrl && (() => {
+                              const posParts = (svcImagePosition || "50% 25%").split(/\s+/);
+                              const currentY = Number.parseInt(posParts[1] || "25", 10);
+                              const safeY = Number.isFinite(currentY) ? Math.max(0, Math.min(100, currentY)) : 25;
+                              const presets = [
+                                { label: "Arriba", val: "50% 5%" },
+                                { label: "Sup.", val: "50% 25%" },
+                                { label: "Centro", val: "50% 50%" },
+                                { label: "Abajo", val: "50% 85%" },
+                              ];
+                              return (
+                                <div
+                                  style={{
+                                    marginTop: "0.35rem",
+                                    padding: "0.7rem",
+                                    borderRadius: "12px",
+                                    background: "#f6f2ea",
+                                    border: "1px solid rgba(200,168,112,0.3)",
+                                    display: "grid",
+                                    gap: "0.5rem",
+                                  }}
+                                >
+                                  <div
+                                    style={{
+                                      display: "flex",
+                                      justifyContent: "space-between",
+                                      alignItems: "center",
+                                      gap: "0.5rem",
+                                      flexWrap: "wrap",
+                                    }}
+                                  >
+                                    <span style={{ fontSize: "0.76rem", fontWeight: 700, color: "#243022" }}>
+                                      Encuadre en tarjeta (/servicios)
+                                    </span>
+                                    <span style={{ fontSize: "0.72rem", color: "#6b7669" }}>
+                                      Sin recortar el 3:4 original
+                                    </span>
+                                  </div>
+                                  <div
+                                    style={{
+                                      width: "100%",
+                                      maxWidth: "280px",
+                                      height: "108px",
+                                      borderRadius: "10px",
+                                      overflow: "hidden",
+                                      border: "1px solid rgba(42,56,38,0.18)",
+                                      background: "#e9e2d3",
+                                    }}
+                                  >
+                                    <img
+                                      src={previewUrl}
+                                      alt="Vista previa de encuadre"
+                                      style={{
+                                        width: "100%",
+                                        height: "100%",
+                                        objectFit: "cover",
+                                        objectPosition: svcImagePosition || "50% 25%",
+                                        display: "block",
+                                      }}
+                                    />
+                                  </div>
+                                  <div style={{ display: "flex", gap: "0.35rem", flexWrap: "wrap" }}>
+                                    {presets.map((p) => (
+                                      <button
+                                        key={p.val}
+                                        type="button"
+                                        className={`admin-toggle-chip ${svcImagePosition === p.val ? "is-on" : ""}`}
+                                        onClick={() => setSvcImagePosition(p.val)}
+                                      >
+                                        {p.label}
+                                      </button>
+                                    ))}
+                                  </div>
+                                  <div style={{ display: "flex", alignItems: "center", gap: "0.6rem" }}>
+                                    <span style={{ fontSize: "0.74rem", color: "#4e584c", whiteSpace: "nowrap" }}>
+                                      Posición vertical: <strong>{safeY}%</strong>
+                                    </span>
+                                    <input
+                                      type="range"
+                                      min={0}
+                                      max={100}
+                                      step={1}
+                                      value={safeY}
+                                      onChange={(e) => setSvcImagePosition(`50% ${e.target.value}%`)}
+                                      aria-label="Posición vertical de la imagen en tarjeta"
+                                      style={{ flex: 1, accentColor: "#2a3826" }}
+                                    />
+                                  </div>
+                                </div>
+                              );
+                            })()}
                           </div>
                         </>
                       );
