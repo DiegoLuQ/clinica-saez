@@ -3,6 +3,7 @@
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import ImageCropModal from "./ImageCropModal";
+import MediaLibraryModal from "./MediaLibraryModal";
 
 interface AdminUser {
   id: number;
@@ -206,6 +207,9 @@ export default function AdminDashboard({
   const [catSortOrder, setCatSortOrder] = useState("0");
   const [uploadingCatImg, setUploadingCatImg] = useState(false);
   const [cropCatFile, setCropCatFile] = useState<File | null>(null);
+  const [mediaPickerTarget, setMediaPickerTarget] = useState<
+    null | "promo" | "service" | "category" | "specialist"
+  >(null);
 
   // Specialist form
   const [editingSpecId, setEditingSpecId] = useState<number | null>(null);
@@ -1578,14 +1582,23 @@ export default function AdminDashboard({
                       <strong>Estilo:</strong> Estética médica dermatológica de lujo, iluminación cálida y composición limpia sin exceso de texto.
                     </p>
                   </div>
-                  <input
-                    type="file"
-                    accept="image/png,image/jpeg,image/webp"
-                    onChange={(e) => {
-                      const f = e.target.files?.[0];
-                      if (f) handleUploadImage(f);
-                    }}
-                  />
+                  <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", alignItems: "center" }}>
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        if (f) handleUploadImage(f);
+                      }}
+                    />
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-outline"
+                      onClick={() => setMediaPickerTarget("promo")}
+                    >
+                      Biblioteca WebP
+                    </button>
+                  </div>
                   {uploadingImg && <small>Subiendo imagen...</small>}
                   <input
                     type="text"
@@ -2511,14 +2524,23 @@ export default function AdminDashboard({
                 </div>
                 <div className="form-group">
                   <label>Subir foto (se optimiza a WebP) o pegar URL</label>
-                  <input
-                    type="file"
-                    accept="image/png,image/jpeg,image/webp"
-                    onChange={(e) => {
-                      const f = e.target.files?.[0];
-                      if (f) handleUploadSpecImage(f);
-                    }}
-                  />
+                  <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", alignItems: "center" }}>
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        if (f) handleUploadSpecImage(f);
+                      }}
+                    />
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-outline"
+                      onClick={() => setMediaPickerTarget("specialist")}
+                    >
+                      Biblioteca WebP
+                    </button>
+                  </div>
                   {uploadingSpecImg && <small>Optimizando foto a WebP...</small>}
                   <input
                     type="text"
@@ -3000,14 +3022,23 @@ export default function AdminDashboard({
                           </div>
 
                           <div style={{ flex: "1 1 220px", display: "grid", gap: "0.5rem" }}>
-                            <input
-                              type="file"
-                              accept="image/png,image/jpeg,image/webp"
-                              onChange={(e) => {
-                                const f = e.target.files?.[0];
-                                if (f) handleUploadServiceImage(f);
-                              }}
-                            />
+                            <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", alignItems: "center" }}>
+                              <input
+                                type="file"
+                                accept="image/png,image/jpeg,image/webp"
+                                onChange={(e) => {
+                                  const f = e.target.files?.[0];
+                                  if (f) handleUploadServiceImage(f);
+                                }}
+                              />
+                              <button
+                                type="button"
+                                className="btn btn-sm btn-outline"
+                                onClick={() => setMediaPickerTarget("service")}
+                              >
+                                Biblioteca WebP
+                              </button>
+                            </div>
                             {uploadingSvcImg && (
                               <small style={{ color: "#8b6a2f" }}>
                                 Optimizando y convirtiendo a WebP...
@@ -3820,6 +3851,13 @@ export default function AdminDashboard({
                         style={{ display: "none" }}
                       />
                     </label>
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-outline"
+                      onClick={() => setMediaPickerTarget("category")}
+                    >
+                      Biblioteca WebP
+                    </button>
                     {catImageUrl && (
                       <button
                         type="button"
@@ -3949,6 +3987,35 @@ export default function AdminDashboard({
           outputHeight={600}
           onCancel={() => setCropCatFile(null)}
           onConfirm={uploadCroppedCategoryImage}
+        />
+      )}
+      {mediaPickerTarget && (
+        <MediaLibraryModal
+          title={
+            mediaPickerTarget === "service"
+              ? "Biblioteca WebP — Servicios"
+              : mediaPickerTarget === "category"
+                ? "Biblioteca WebP — Categorías"
+                : mediaPickerTarget === "specialist"
+                  ? "Biblioteca WebP — Especialistas"
+                  : "Biblioteca WebP — Promociones"
+          }
+          currentUrl={
+            mediaPickerTarget === "service"
+              ? svcImageUrl
+              : mediaPickerTarget === "category"
+                ? catImageUrl
+                : mediaPickerTarget === "specialist"
+                  ? specImageUrl
+                  : promoImg
+          }
+          onSelect={(url) => {
+            if (mediaPickerTarget === "service") setSvcImageUrl(url);
+            else if (mediaPickerTarget === "category") setCatImageUrl(url);
+            else if (mediaPickerTarget === "specialist") setSpecImageUrl(url);
+            else setPromoImg(url);
+          }}
+          onClose={() => setMediaPickerTarget(null)}
         />
       )}
     </div>
