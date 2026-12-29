@@ -7170,3 +7170,192 @@ body.hero-revealed .hero-stagger:nth-child(5) {
         grid-template-columns: 1fr;
     }
 }
+
+/* ===== TARJETAS CLÍNICAS CLARAS + BLOQUE PROCEDIMIENTO VERDE OSCURO ===== */
+.svc-pdp-clinical-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.85fr) minmax(0, 1fr) minmax(0, 1fr);
+    gap: 1.25rem;
+    margin-bottom: 1.5rem;
+}
+
+.svc-pdp-clinical-card {
+    position: relative;
+    overflow: hidden;
+    background: #fcfaf6;
+    border: 1px solid rgba(200, 168, 112, 0.28);
+    border-radius: 22px;
+    padding: 1.6rem 1.65rem 2.7rem;
+    box-shadow: 0 12px 28px rgba(36, 48, 34, 0.05);
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.svc-pdp-clinical-head {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+}
+
+.svc-pdp-clinical-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: #eceee3;
+    border: 1px solid rgba(42, 56, 38, 0.1);
+    color: #2f3f2b;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.svc-pdp-clinical-step {
+    display: block;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #a17c3a;
+    margin-bottom: 0.18rem;
+}
+
+.svc-pdp-clinical-head h3 {
+    font-family: var(--font-serif);
+    font-size: 1.28rem;
+    font-weight: 600;
+    line-height: 1.2;
+    color: #1f2b1d;
+    margin: 0;
+}
+
+.svc-pdp-clinical-card.is-wide .svc-pdp-clinical-head h3 {
+    font-size: 1.48rem;
+}
+
+.svc-pdp-clinical-card p {
+    font-size: 0.93rem;
+    line-height: 1.62;
+    color: #3d463a;
+    margin: 0;
+    position: relative;
+    z-index: 1;
+}
+
+.svc-pdp-clinical-list {
+    margin: 0;
+    padding-left: 1.15rem;
+    display: grid;
+    gap: 0.38rem;
+    font-size: 0.91rem;
+    line-height: 1.5;
+    color: #3d463a;
+    position: relative;
+    z-index: 1;
+}
+
+.svc-pdp-clinical-wave {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    height: 36px;
+    color: rgba(110, 128, 86, 0.24);
+    pointer-events: none;
+}
+
+.svc-pdp-overview-dark {
+    display: grid;
+    grid-template-columns: 120px minmax(0, 1fr);
+    align-items: center;
+    gap: 2rem;
+    background:
+        radial-gradient(circle at 92% 18%, rgba(200, 168, 112, 0.12) 0%, transparent 45%),
+        linear-gradient(135deg, #2d3d29 0%, #202c1d 100%);
+    border-radius: 24px;
+    border: 1px solid rgba(200, 168, 112, 0.3);
+    box-shadow: 0 20px 44px rgba(24, 34, 22, 0.18);
+    padding: 2rem 2.35rem;
+    margin-bottom: 1.5rem;
+    overflow: hidden;
+    position: relative;
+}
+
+.svc-pdp-overview-art {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding-right: 1.75rem;
+    border-right: 1px solid rgba(226, 201, 146, 0.3);
+    color: #d8be89;
+    height: 100%;
+}
+
+.svc-pdp-overview-art svg {
+    width: 92px;
+    height: auto;
+    display: block;
+}
+
+.svc-pdp-overview-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.85rem;
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #d8be89;
+    margin-bottom: 0.55rem;
+}
+
+.svc-pdp-overview-eyebrow::after {
+    content: "";
+    display: inline-block;
+    width: 64px;
+    height: 1px;
+    background: rgba(216, 190, 137, 0.55);
+}
+
+.svc-pdp-overview-body h2 {
+    font-family: var(--font-serif);
+    font-size: clamp(1.55rem, 2.5vw, 2.15rem);
+    font-weight: 500;
+    line-height: 1.2;
+    color: #ffffff;
+    margin: 0 0 0.85rem;
+}
+
+.svc-pdp-overview-body p {
+    font-size: 0.96rem;
+    line-height: 1.66;
+    color: rgba(247, 245, 240, 0.9);
+    margin: 0;
+    max-width: 78ch;
+}
+
+@media (max-width: 980px) {
+    .svc-pdp-clinical-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .svc-pdp-overview-dark {
+        grid-template-columns: 1fr;
+        gap: 1.1rem;
+        padding: 1.75rem 1.5rem;
+    }
+
+    .svc-pdp-overview-art {
+        justify-content: flex-start;
+        padding-right: 0;
+        border-right: none;
+        padding-bottom: 0.75rem;
+        border-bottom: 1px solid rgba(226, 201, 146, 0.25);
+    }
+
+    .svc-pdp-overview-art svg {
+        width: 58px;
+    }
+}

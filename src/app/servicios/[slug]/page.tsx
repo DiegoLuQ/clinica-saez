@@ -535,95 +535,154 @@ export default async function ServicioDetallePage({
             </div>
           )}
 
-          <div className="svc-pdp-olive-bar">
-            <article className="svc-pdp-olive-col">
-              <div className="svc-pdp-olive-icon" aria-hidden="true">
-                <svg
-                  width="32"
-                  height="32"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.6"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <circle cx="9" cy="8" r="3" />
-                  <path d="M3 19c0-2.8 2.7-5 6-5s6 2.2 6 5" />
-                  <circle cx="17" cy="9" r="2.2" />
-                  <path d="M16 14.3c2.5.4 4.5 2.2 4.5 4.7" />
-                </svg>
+          <div className="svc-pdp-clinical-grid">
+            <article className="svc-pdp-clinical-card is-wide">
+              <div className="svc-pdp-clinical-head">
+                <span className="svc-pdp-clinical-icon" aria-hidden="true">
+                  <svg
+                    width="24"
+                    height="24"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.7"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <circle cx="9" cy="8" r="3" />
+                    <path d="M3 19c0-2.8 2.7-5 6-5s6 2.2 6 5" />
+                    <circle cx="17" cy="9" r="2.2" />
+                    <path d="M16 14.3c2.5.4 4.5 2.2 4.5 4.7" />
+                  </svg>
+                </span>
+                <div>
+                  <span className="svc-pdp-clinical-step">01 · Indicación</span>
+                  <h3>¿Para quién está indicado?</h3>
+                </div>
               </div>
-              <div className="svc-pdp-olive-body">
-                <span className="svc-pdp-olive-step">01 · Indicación</span>
-                <h3>¿Para quién está indicado?</h3>
-                <p>{service.procedureDetails?.audience || guidance.audience}</p>
-              </div>
+              <p>{service.procedureDetails?.audience || guidance.audience}</p>
+              <svg
+                className="svc-pdp-clinical-wave"
+                viewBox="0 0 400 40"
+                preserveAspectRatio="none"
+                aria-hidden="true"
+              >
+                <path
+                  d="M0 34 C90 38, 170 28, 250 18 C320 9, 365 8, 400 12 L400 40 L0 40 Z"
+                  fill="currentColor"
+                />
+              </svg>
             </article>
 
-            <article className="svc-pdp-olive-col">
-              <div className="svc-pdp-olive-icon" aria-hidden="true">
-                <svg
-                  width="32"
-                  height="32"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.6"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M4.5 3v6a4.5 4.5 0 0 0 9 0V3" />
-                  <path d="M9 13.5V16a4 4 0 0 0 8 0v-2.5" />
-                  <circle cx="17" cy="11" r="2" />
-                </svg>
+            <article className="svc-pdp-clinical-card">
+              <div className="svc-pdp-clinical-head">
+                <span className="svc-pdp-clinical-icon" aria-hidden="true">
+                  <svg
+                    width="24"
+                    height="24"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.7"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M4.5 3v6a4.5 4.5 0 0 0 9 0V3" />
+                    <path d="M9 13.5V16a4 4 0 0 0 8 0v-2.5" />
+                    <circle cx="17" cy="11" r="2" />
+                  </svg>
+                </span>
+                <div>
+                  <span className="svc-pdp-clinical-step">02 · Criterio Médico</span>
+                  <h3>Cómo lo abordamos</h3>
+                </div>
               </div>
-              <div className="svc-pdp-olive-body">
-                <span className="svc-pdp-olive-step">02 · Criterio Médico</span>
-                <h3>Cómo lo abordamos</h3>
-                <p>{guidance.approach}</p>
-              </div>
+              <p>{guidance.approach}</p>
+              <svg
+                className="svc-pdp-clinical-wave"
+                viewBox="0 0 400 40"
+                preserveAspectRatio="none"
+                aria-hidden="true"
+              >
+                <path
+                  d="M0 24 C85 36, 175 18, 265 14 C330 11, 370 16, 400 22 L400 40 L0 40 Z"
+                  fill="currentColor"
+                />
+              </svg>
             </article>
 
-            <article className="svc-pdp-olive-col">
-              <div className="svc-pdp-olive-icon" aria-hidden="true">
-                <svg
-                  width="32"
-                  height="32"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.6"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <rect x="3" y="4" width="18" height="17" rx="3" />
-                  <path d="M16 2v4M8 2v4M3 9h18" />
-                  <path d="M8 14h2M14 14h2M8 17h2M14 17h2" />
-                </svg>
+            <article className="svc-pdp-clinical-card">
+              <div className="svc-pdp-clinical-head">
+                <span className="svc-pdp-clinical-icon" aria-hidden="true">
+                  <svg
+                    width="24"
+                    height="24"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.7"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <rect x="3" y="4" width="18" height="17" rx="3" />
+                    <path d="M16 2v4M8 2v4M3 9h18" />
+                    <path d="m9 14.5 2 2 4-4" />
+                  </svg>
+                </span>
+                <div>
+                  <span className="svc-pdp-clinical-step">03 · Seguimiento</span>
+                  <h3>Cuidados y control</h3>
+                </div>
               </div>
-              <div className="svc-pdp-olive-body">
-                <span className="svc-pdp-olive-step">03 · Seguimiento</span>
-                <h3>Cuidados y control</h3>
-                {service.procedureDetails?.aftercare &&
-                service.procedureDetails.aftercare.length > 0 ? (
-                  <ul className="svc-pdp-olive-list">
-                    {service.procedureDetails.aftercare.map((item) => (
-                      <li key={item}>{item}</li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p>{guidance.followup}</p>
-                )}
-              </div>
+              {service.procedureDetails?.aftercare &&
+              service.procedureDetails.aftercare.length > 0 ? (
+                <ul className="svc-pdp-clinical-list">
+                  {service.procedureDetails.aftercare.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+              ) : (
+                <p>{guidance.followup}</p>
+              )}
+              <svg
+                className="svc-pdp-clinical-wave"
+                viewBox="0 0 400 40"
+                preserveAspectRatio="none"
+                aria-hidden="true"
+              >
+                <path
+                  d="M0 30 C75 16, 160 12, 240 24 C315 34, 360 22, 400 18 L400 40 L0 40 Z"
+                  fill="currentColor"
+                />
+              </svg>
             </article>
           </div>
 
           {service.procedureDetails?.overview && (
-            <div className="svc-overview-card svc-pdp-extra-block">
-              <span className="approach-step">Sobre el procedimiento</span>
-              <h2>¿En qué consiste {service.name}?</h2>
-              <p>{service.procedureDetails.overview}</p>
+            <div className="svc-pdp-overview-dark">
+              <div className="svc-pdp-overview-art" aria-hidden="true">
+                <svg
+                  viewBox="0 0 110 150"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.7"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M58 14 C40 30, 31 54, 24 80 C18 102, 10 118, 4 134" />
+                  <path d="M58 14 C64 26, 67 36, 70 46 C73 54, 80 62, 85 69 C88 73, 86 78, 80 79 C77 80, 76 83, 78 86 C80 88, 79 91, 76 92 C78 96, 76 101, 70 103 C67 104, 64 109, 59 114 C47 124, 34 128, 16 132" />
+                  <path d="M62 56 C67 54, 72 54, 76 56" opacity="0.85" />
+                  <path d="M64 62 C68 64, 72 64, 75 61" opacity="0.7" />
+                  <path d="M40 124 C56 126, 74 132, 92 142" opacity="0.65" />
+                </svg>
+              </div>
+              <div className="svc-pdp-overview-body">
+                <span className="svc-pdp-overview-eyebrow">
+                  Sobre el procedimiento
+                </span>
+                <h2>¿En qué consiste {service.name}?</h2>
+                <p>{service.procedureDetails.overview}</p>
+              </div>
             </div>
           )}
 
