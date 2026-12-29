@@ -12,6 +12,7 @@ out/
 # Archivos subidos en runtime (mantener carpeta vacía)
 storage/uploads/*
 !storage/uploads/.gitkeep
+storage/imagenes/
 
 # Carpetas locales de trabajo / borradores / respaldos
 construccion/
